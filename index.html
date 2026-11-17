@@ -437,10 +437,12 @@ function meterHTML() {
 function renderVideo(main) {
   const v = S.video;
   $("#top").innerHTML = `<button class="back" id="back" aria-label="一覧へ戻る"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${esc(v.ja)}</h1>`;
-  $("#back").onclick = () => { S.video = null; stopPlayer(); render(); };
+  $("#back").onclick = () => { S.video = null; S.startAt = null; stopPlayer(); render(); };
   const yt = t => `https://www.youtube.com/watch?v=${v.id}&t=${Math.floor(t)}s`;
   // 途中まで見ていたら続きから。単語帳や例文から場面へ飛んだときは、その場面を優先する
-  const at = EMBED && !S.noResume ? resumeAt(v) : 0;
+  // 英語の練習帳の「きれいな映像で見る」（#v=動画&t=秒）から来たときは、その時間から
+  const from = S.startAt && S.startAt.id === v.id ? S.startAt.t : null;
+  const at = from != null ? from : EMBED && !S.noResume ? resumeAt(v) : 0;
   S.noResume = false; S.resumed = at;
   main.innerHTML = `${EMBED ? `<div class="player"><div id="yt"></div></div>` : ""}
   <div class="pad wrap">
@@ -1146,6 +1148,14 @@ async function unlock(given) {
   } catch (e) {
     $("#main").innerHTML = `<div class="pad"><p class="note">字幕のデータを読めませんでした。ページを開き直してください。</p></div>`;
     return;
+  }
+  // 英語の練習帳（claude.ai）の「きれいな映像で見る」から来たとき: #v=<動画のID>&t=<秒>
+  const hv = location.hash.match(/[#&]v=([\w-]{6,20})/);
+  if (hv) {
+    const v = S.videos.find(x => x.id === hv[1]);
+    const ht = +((location.hash.match(/[#&]t=(\d+(?:\.\d+)?)/) || [])[1] || 0);
+    history.replaceState(null, "", location.pathname + location.search);
+    if (v) { S.tab = "videos"; S.video = v; S.startAt = { id: v.id, t: ht }; }
   }
   render();
   await Store.init();
