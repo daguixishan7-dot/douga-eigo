@@ -57,10 +57,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 /* 動画の一覧（箱で囲まず、線で区切る） */
 .list { list-style: none; margin: 0; padding: 0; }
-.vrow { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; width: 100%; text-align: left; padding: 14px 0; border-bottom: 1px solid var(--line); min-height: 48px; }
-.vrow .ja { font-weight: 700; grid-column: 1 / -1; }
-.vrow .en { font-size: 15px; color: var(--sub); grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.meta { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.vrow { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: start; gap: 4px 12px; width: 100%; text-align: left; padding: 14px 0; border-bottom: 1px solid var(--line); min-height: 48px; }
+.vrow .ja { font-weight: 700; grid-column: 2; }
+.vrow .en { font-size: 15px; color: var(--sub); grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 選ぶときに中身が分かるよう、YouTube の一覧と同じ形で左に画像・右下に長さ */
+.th { grid-row: 1 / span 3; position: relative; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--chip); }
+.th img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.th .dur { position: absolute; right: 4px; bottom: 4px; padding: 0 4px; border-radius: 4px; background: rgba(0, 0, 0, .8); color: #fff; font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (min-width: 600px) { .vrow { grid-template-columns: 168px minmax(0, 1fr); } }
+.meta { grid-column: 2; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
 .tag { border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
 .speed { display: inline-flex; align-items: center; gap: 6px; }
 .speed i { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: var(--chip); position: relative; overflow: hidden; }
@@ -144,6 +149,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .seg button { flex: 1; min-height: 44px; border-radius: 10px; font-size: 15px; }
 .seg button[aria-pressed="true"] { background: var(--bg); font-weight: 700; box-shadow: 0 0 0 1px var(--line); }
 .seg.watch-seg { margin-top: 8px; }
+.seg.order-seg { margin-top: 12px; }
+.seg.order-seg button { min-height: 48px; }
 .seg.watch-seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 2px; line-height: 1.25; font-size: 14px; min-width: 0; }
 .seg.watch-seg small { font-size: 13px; color: var(--sub); font-weight: 400; font-variant-numeric: tabular-nums; }
 .check { display: inline-block; width: 19px; height: 19px; margin-right: 5px; vertical-align: -3px; color: var(--ok); }
@@ -273,6 +280,10 @@ function pref(k, v) { try { if (v === undefined) return localStorage.getItem("do
 S.jpMode = pref("jp") || "always";
 S.enMode = pref("en") || "always";
 S.watch = pref("watch") || "all";
+// 一覧の並び方（2026-12-23「いつも同じ順番になる」で足した）。おまかせはページを開くたびに混ぜ直す。開いている間は同じ並び
+const ORDERS = { mix: ["おまかせ", "開くたびに並びが変わります。見終わった動画は下に。"], easy: ["聞きやすい順", "話す速さと長さで、聞きやすいものから。"], new: ["新しい順", "あとから入れた動画から。"] };
+S.order = ORDERS[pref("order")] ? pref("order") : "mix";
+const RND = {}, rnd = id => RND[id] ??= Math.random();
 S.audio = pref("audio") === "1";  // 音声だけで聞く（TED の配信の動画だけ。2026-11-29 に足した）
 
 // ---- 日付（このブラウザの時計で YYYY-MM-DD） ----
@@ -402,20 +413,23 @@ function renderList(main) {
   const topics = ["すべて", ...new Set(S.videos.map(v => v.topic))];
   const maxW = Math.max(...S.videos.map(v => v.wpm), 200);
   const inTopic = S.videos.filter(v => S.topic === "すべて" || v.topic === S.topic);
-  const vs = inTopic.filter(v => S.watch === "all" || watchState(v) === S.watch);
+  const key = { mix: v => (watchState(v) === "done") + rnd(v.id), easy: v => v.wpm * Math.sqrt(v.dur), new: v => -(v.n ?? 0) }[S.order] || (v => rnd(v.id));
+  const vs = inTopic.filter(v => S.watch === "all" || watchState(v) === S.watch).sort((a, b) => key(a) - key(b));
   const count = k => k === "all" ? inTopic.length : inTopic.filter(v => watchState(v) === k).length;
   const row = v => {
     const st = watchState(v), pos = P[v.id]?.t || 0;
     return `<li><button class="vrow" data-vid="${v.id}">
+      <span class="th"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="dur">${mmss(v.dur)}</span></span>
       <span class="ja">${st === "done" ? CHECK : ""}${esc(v.ja)}</span><span class="en">${esc(v.title)}</span>
-      <span class="meta"><span class="tag">${esc(v.topic)}</span><span>${mmss(v.dur)}</span>
+      <span class="meta"><span class="tag">${esc(v.topic)}</span>
         ${st === "part" ? `<span class="speed">途中 <i><b style="width:${Math.min(100, Math.round(pos / endOf(v) * 100))}%"></b></i>${mmss(pos)}</span>` : ""}
         <span class="speed" title="1分あたりの語数">速さ <i><b style="width:${Math.round(v.wpm / maxW * 100)}%"></b></i>${v.wpm}語/分</span></span>
     </button></li>`;
   };
   main.innerHTML = `<div class="pad wrap">
     ${meterHTML()}
-    <p class="note" style="margin:12px 0 0">聞きやすい順（話す速さと長さ）。単語を押すと意味が出ます。</p>
+    <div class="seg order-seg" role="group" aria-label="並び方">${Object.entries(ORDERS).map(([k, [l]]) => `<button data-order="${k}" aria-pressed="${S.order === k}">${l}</button>`).join("")}</div>
+    <p class="note" style="margin:8px 0 0">${(ORDERS[S.order] || ORDERS.mix)[1]}単語を押すと意味が出ます。</p>
     <div class="chips" role="group" aria-label="話題">${topics.map(t => `<button class="chip" aria-pressed="${t === S.topic}" data-topic="${esc(t)}">${esc(t)}</button>`).join("")}</div>
     <div class="seg watch-seg" role="group" aria-label="見た動画の絞り込み">${[["all", "すべて"], ["none", "見ていない"], ["part", "途中"], ["done", "見終わった"]].map(([k, l]) => `<button data-watch="${k}" aria-pressed="${S.watch === k}">${l}<small>${count(k)}</small></button>`).join("")}</div>
     ${vs.length ? `<ul class="list">${vs.map(row).join("")}</ul>` : `<p class="note" style="margin:24px 0">${{ none: "この話題の動画は、全部見始めています。", part: "途中まで見た動画はありません。", done: "見終わった動画はまだありません。" }[S.watch] || "動画がありません。"}</p>`}
@@ -481,7 +495,8 @@ function renderVideo(main) {
 }
 function shiftLabel(n) { return n === 0 ? "ぴったり" : (n > 0 ? "+" : "") + n.toFixed(1) + "秒"; }
 function wordsHTML(text) {
-  return esc(text).replace(/[A-Za-z]+(?:['’][A-Za-z]+)*/g, m => `<span class="w" role="button" tabindex="0">${m}</span>`);
+  // 先に単語に分けてから記号を置き換える（逆だと &quot; の quot が単語になり、「&quot;」がそのまま見えていた）
+  return String(text).split(/([A-Za-z]+(?:['’][A-Za-z]+)*)/).map((p, i) => i % 2 ? `<span class="w" role="button" tabindex="0">${p}</span>` : esc(p)).join("");
 }
 
 // ---- 単語の板 ----
@@ -1062,6 +1077,7 @@ document.addEventListener("click", e => {
   const tab = t.closest(".tabs button"); if (tab) return setTab(tab.dataset.tab);
   const chip = t.closest("[data-topic]"); if (chip) { S.topic = chip.dataset.topic; return render(); }
   const wf = t.closest("[data-watch]"); if (wf) { S.watch = wf.dataset.watch; pref("watch", S.watch); return render(); }
+  const of = t.closest("[data-order]"); if (of) { S.order = of.dataset.order; pref("order", S.order); return render(); }
   const mk = t.closest("[data-mark]"); if (mk) return setDone(S.video, mk.dataset.mark === "1");
   if (t.closest("[data-restart]")) { S.resumed = 0; S.pendingAt = null; S.cur = -1; userScrollAt = 0; player?.seekTo(0, true); player?.playVideo(); $("#main").scrollTop = 0; return renderWatch(); }
   const vrow = t.closest("[data-vid]"); if (vrow) { S.video = S.videos.find(v => v.id === vrow.dataset.vid); return render(); }
