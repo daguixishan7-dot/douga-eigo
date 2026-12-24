@@ -150,6 +150,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .seg button[aria-pressed="true"] { background: var(--bg); font-weight: 700; box-shadow: 0 0 0 1px var(--line); }
 .seg.watch-seg { margin-top: 8px; }
 .seg.order-seg { margin-top: 12px; }
+.seg.acc-seg { margin-top: 12px; }
+.seg.acc-seg button { min-height: 48px; }
 .seg.order-seg button { min-height: 48px; }
 .seg.watch-seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 2px; line-height: 1.25; font-size: 14px; min-width: 0; }
 .seg.watch-seg small { font-size: 13px; color: var(--sub); font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -284,6 +286,9 @@ S.watch = pref("watch") || "all";
 const ORDERS = { mix: ["おまかせ", "開くたびに並びが変わります。見終わった動画は下に。"], easy: ["聞きやすい順", "話す速さと長さで、聞きやすいものから。"], new: ["新しい順", "あとから入れた動画から。"] };
 S.order = ORDERS[pref("order")] ? pref("order") : "mix";
 const RND = {}, rnd = id => RND[id] ??= Math.random();
+// アメリカ英語とそれ以外を分ける（2026-12-24）。acc は話し手の国（build.py が videos.json の acc から出す）
+const isUS = v => v.acc === "アメリカ";
+S.acc = pref("acc") === "other" ? "other" : "us";
 S.audio = pref("audio") === "1";  // 音声だけで聞く（TED の配信の動画だけ。2026-11-29 に足した）
 
 // ---- 日付（このブラウザの時計で YYYY-MM-DD） ----
@@ -410,9 +415,12 @@ function render() {
 }
 
 function renderList(main) {
-  const topics = ["すべて", ...new Set(S.videos.map(v => v.topic))];
+  const inAcc = S.videos.filter(v => isUS(v) === (S.acc === "us"));
+  const topics = ["すべて", ...new Set(inAcc.map(v => v.topic))];
+  if (!topics.includes(S.topic)) S.topic = "すべて";
   const maxW = Math.max(...S.videos.map(v => v.wpm), 200);
-  const inTopic = S.videos.filter(v => S.topic === "すべて" || v.topic === S.topic);
+  const inTopic = inAcc.filter(v => S.topic === "すべて" || v.topic === S.topic);
+  const nUS = S.videos.filter(isUS).length;
   const key = { mix: v => (watchState(v) === "done") + rnd(v.id), easy: v => v.wpm * Math.sqrt(v.dur), new: v => -(v.n ?? 0) }[S.order] || (v => rnd(v.id));
   const vs = inTopic.filter(v => S.watch === "all" || watchState(v) === S.watch).sort((a, b) => key(a) - key(b));
   const count = k => k === "all" ? inTopic.length : inTopic.filter(v => watchState(v) === k).length;
@@ -421,13 +429,14 @@ function renderList(main) {
     return `<li><button class="vrow" data-vid="${v.id}">
       <span class="th"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="dur">${mmss(v.dur)}</span></span>
       <span class="ja">${st === "done" ? CHECK : ""}${esc(v.ja)}</span><span class="en">${esc(v.title)}</span>
-      <span class="meta"><span class="tag">${esc(v.topic)}</span>
+      <span class="meta"><span class="tag">${esc(v.topic)}</span>${isUS(v) ? "" : `<span class="tag">${esc(!v.acc || v.acc === "不明" ? "国が不明" : v.acc)}</span>`}
         ${st === "part" ? `<span class="speed">途中 <i><b style="width:${Math.min(100, Math.round(pos / endOf(v) * 100))}%"></b></i>${mmss(pos)}</span>` : ""}
         <span class="speed" title="1分あたりの語数">速さ <i><b style="width:${Math.round(v.wpm / maxW * 100)}%"></b></i>${v.wpm}語/分</span></span>
     </button></li>`;
   };
   main.innerHTML = `<div class="pad wrap">
     ${meterHTML()}
+    <div class="seg watch-seg acc-seg" role="group" aria-label="英語の種類">${[["us", "アメリカ英語", nUS], ["other", "それ以外", S.videos.length - nUS]].map(([k, l, n]) => `<button data-acc="${k}" aria-pressed="${S.acc === k}">${l}<small>${n}</small></button>`).join("")}</div>
     <div class="seg order-seg" role="group" aria-label="並び方">${Object.entries(ORDERS).map(([k, [l]]) => `<button data-order="${k}" aria-pressed="${S.order === k}">${l}</button>`).join("")}</div>
     <p class="note" style="margin:8px 0 0">${(ORDERS[S.order] || ORDERS.mix)[1]}単語を押すと意味が出ます。</p>
     <div class="chips" role="group" aria-label="話題">${topics.map(t => `<button class="chip" aria-pressed="${t === S.topic}" data-topic="${esc(t)}">${esc(t)}</button>`).join("")}</div>
@@ -1077,6 +1086,7 @@ document.addEventListener("click", e => {
   const tab = t.closest(".tabs button"); if (tab) return setTab(tab.dataset.tab);
   const chip = t.closest("[data-topic]"); if (chip) { S.topic = chip.dataset.topic; return render(); }
   const wf = t.closest("[data-watch]"); if (wf) { S.watch = wf.dataset.watch; pref("watch", S.watch); return render(); }
+  const af = t.closest("[data-acc]"); if (af) { S.acc = af.dataset.acc; pref("acc", S.acc); return render(); }
   const of = t.closest("[data-order]"); if (of) { S.order = of.dataset.order; pref("order", S.order); return render(); }
   const mk = t.closest("[data-mark]"); if (mk) return setDone(S.video, mk.dataset.mark === "1");
   if (t.closest("[data-restart]")) { S.resumed = 0; S.pendingAt = null; S.cur = -1; userScrollAt = 0; player?.seekTo(0, true); player?.playVideo(); $("#main").scrollTop = 0; return renderWatch(); }
