@@ -1,0 +1,2149 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0}[hidden]{display:none!important}</style></head><body><title>英語の動画帳</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* アプリの形: 上に見出し、下に切り替え。再生の画面だけは下に再生の操作。
+   色は「字幕の黄色」1つだけ。今の文・押した単語・見た所までの帯に使う（2026-12-29 に作り直した。決まりは konomi/KONOMI.md） */
+:root {
+  --bg: #ffffff; --fg: #101215; --sub: #60666e; --line: #e9ebee; --chip: #f3f4f6;
+  --mark: #ffe169; --mark-fg: #17130a; --now: #fff7d1;
+  --btn: #101215; --btn-fg: #ffffff; --ok: #1e7a3c;
+  --font: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  --en: 19px; --jp: 15px;  /* 字幕の文字の大きさ（設定で変える） */
+}
+:root[data-size="0"] { --en: 17px; --jp: 14px } :root[data-size="2"] { --en: 22px; --jp: 17px } :root[data-size="3"] { --en: 26px; --jp: 20px }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #000000; --fg: #f0f1f3; --sub: #9da3ab; --line: #24272b; --chip: #1a1c20; --now: #2b2510;
+  --btn: #f0f1f3; --btn-fg: #000000; --ok: #5ccf83; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #000000; --fg: #f0f1f3; --sub: #9da3ab; --line: #24272b; --chip: #1a1c20; --now: #2b2510;
+  --btn: #f0f1f3; --btn-fg: #000000; --ok: #5ccf83; color-scheme: dark }
+
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font: 17px/1.55 var(--font); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button svg { pointer-events: none; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+button:active, a:active, summary:active, .w:active { opacity: .5; }  /* 押した手ごたえ */
+
+.app { display: flex; flex-direction: column; height: 100%; }
+.app > .col { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding: 4px max(8px, env(safe-area-inset-right, 0px)) 4px max(16px, env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; gap: 4px; min-height: 56px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.top h1 { font-size: 16px; font-weight: 700; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top.home h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
+.ico { width: 48px; height: 48px; flex: none; display: inline-grid; place-items: center; border-radius: 50%; }
+.ico svg { width: 26px; height: 26px; }
+.top .back { margin-left: -12px; }
+.top .jpt { min-width: 48px; min-height: 48px; display: grid; place-items: center; }
+.top .jpt span { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--chip); color: var(--sub); }
+.top .jpt[aria-pressed="true"] span { background: var(--btn); color: var(--btn-fg); }
+.top .ico[aria-pressed="true"] svg { box-sizing: content-box; padding: 5px; border-radius: 50%; background: var(--btn); color: var(--btn-fg); }
+.main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overflow-anchor: none; }
+.pad { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.big { font-size: 34px; font-weight: 800; letter-spacing: -0.01em; margin: 16px 0 4px; }
+.sec { font-size: 19px; font-weight: 800; margin: 28px 0 12px; }
+.note { font-size: 15px; color: var(--sub); }
+.small { font-size: 13px; color: var(--sub); overflow-wrap: anywhere; }
+.tail { height: 32px; }
+
+/* 下の切り替え */
+.tabs { display: flex; border-top: 1px solid var(--line); background: var(--bg);
+  padding: 0 max(0px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(0px, env(safe-area-inset-left, 0px)); }
+.tabs button { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: var(--sub); }
+.tabs button[aria-current="page"] { color: var(--fg); font-weight: 700; }
+.tabs svg { width: 25px; height: 25px; }
+@media (max-width: 899px) { .watching .tabs { display: none; } .watching .mini:has(+ .ctrl[hidden]) { padding-bottom: env(safe-area-inset-bottom, 0px); } }
+
+/* 今日の聞いた量 */
+.today { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; text-align: left; }
+.ring { width: 44px; height: 44px; flex: none; }
+.ring circle { fill: none; stroke: var(--chip); stroke-width: 5; }
+.ring .v { stroke: var(--mark); stroke-linecap: round; }
+.ring .v.ok { stroke: var(--ok); }
+.today b { display: block; font-size: 17px; line-height: 1.35; }
+.today small { display: block; font-size: 13px; color: var(--sub); }
+.today .chev { margin-left: auto; width: 20px; height: 20px; color: var(--sub); transition: transform .2s; }
+.today[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.meter { padding: 4px 0 8px; }
+.meter svg { width: 100%; max-width: 480px; height: auto; display: block; margin: 8px 0 2px; }
+.meter text { fill: var(--sub); font: 12px var(--font); }
+.meter .tr { fill: var(--chip); }
+.meter .bar { fill: var(--fg); }
+.meter .bar.ok { fill: var(--ok); }
+.meter .goal { stroke: var(--sub); stroke-width: 1; stroke-dasharray: 3 3; }
+.duerow { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0 16px; margin-top: 4px; border-radius: 14px; background: var(--chip); font-size: 15px; }
+
+/* 横に流れる棚（つづきから・番組） */
+.shelf { display: flex; align-items: flex-start; gap: 14px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
+.shelf::-webkit-scrollbar { display: none; }
+.sc { flex: none; width: 224px; text-align: left; scroll-snap-align: start; }
+.sc.sq { width: 128px; }
+.sc .ja { font-size: 14px; font-weight: 600; line-height: 1.4; margin-top: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sc .by { font-size: 12px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.sc.show { width: 104px; } .sc.show .ja { font-size: 13px; }
+
+/* アメリカ英語｜それ以外 */
+.ttabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin-top: 24px; }
+.ttabs button { min-height: 48px; font-size: 16px; font-weight: 700; color: var(--sub); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.ttabs button[aria-pressed="true"] { color: var(--fg); border-bottom-color: var(--fg); }
+.ttabs small { font-size: 13px; font-weight: 400; margin-left: 5px; font-variant-numeric: tabular-nums; }
+
+/* 話題の切り替え */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-block: 12px; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--chip); font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+.chip[aria-pressed="true"] { background: var(--btn); color: var(--btn-fg); }
+.chip svg { width: 18px; height: 18px; }
+
+/* 一覧（箱で囲まない） */
+.list { list-style: none; margin: 0; padding: 0; }
+.vrow { display: grid; grid-template-columns: 144px minmax(0, 1fr); align-items: center; gap: 0 14px; width: 100%; text-align: left; padding: 10px 0; }
+.vrow.sq { grid-template-columns: 76px minmax(0, 1fr); }
+.vrow.txt { display: block; padding: 14px 0; } .list:has(> li > .txt) > li + li { border-top: 1px solid var(--line); }
+.vrow .ja { font-size: 16px; font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.vrow .meta { display: block; font-size: 13px; color: var(--sub); margin-top: 3px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vrow .st { color: var(--fg); font-weight: 600; }
+.th { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--chip); }
+.th.sq { aspect-ratio: 1; }
+.th img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.th .dur { position: absolute; right: 6px; bottom: 6px; padding: 0 5px; border-radius: 5px; background: rgba(0, 0, 0, .78); color: #fff; font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.th .pg { position: absolute; inset: auto 0 0; height: 4px; background: rgba(0, 0, 0, .55); }
+.th .pg + .dur { bottom: 10px; }
+.th .pg b { display: block; height: 100%; background: var(--mark); }
+.th.seen img { opacity: .45; }
+.th .sn { position: absolute; left: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; }
+:root .th .sn svg { width: 14px; height: 14px; margin: 0; color: #fff; }
+
+/* あとで見る */
+.has { position: relative; }
+.has .meta { padding-right: 36px; }
+.later { position: absolute; right: -12px; bottom: 0; color: var(--sub); }
+.later svg { width: 21px; height: 21px; }
+.later[aria-pressed="true"] { color: var(--fg); } .later[aria-pressed="true"] svg { fill: currentColor; }
+
+/* 番組を探す・リンクを貼る */
+.search { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 16px; border-radius: 14px; background: var(--chip); color: var(--sub); font-size: 16px; text-align: left; }
+.search svg { width: 20px; height: 20px; flex: none; }
+form.search { padding-right: 4px; }
+.search input { flex: 1; min-width: 0; min-height: 48px; border: 0; background: none; font: 16px var(--font); color: var(--fg); outline: none; }
+.search input::placeholder { color: var(--sub); }
+.search:focus-within { outline: 2px solid var(--fg); outline-offset: -2px; }
+.search button { min-height: 40px; padding: 0 14px; border-radius: 10px; background: var(--bg); color: var(--fg); font-size: 14px; font-weight: 700; flex: none; }
+.showhead { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: center; padding: 4px 0 16px; }
+.showhead b { font-size: 20px; line-height: 1.3; display: block; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 60px; text-align: left; border-block: 1px solid var(--line); margin-bottom: 8px; font-size: 16px; font-weight: 600; }
+.switch small { display: block; font-size: 13px; font-weight: 400; color: var(--sub); }
+.switch i { flex: none; width: 50px; height: 30px; border-radius: 15px; background: var(--line); position: relative; transition: background .2s; }
+.switch i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s; }
+.switch[aria-checked="true"] i { background: var(--ok); }
+.switch[aria-checked="true"] i::after { transform: translateX(20px); }
+.askbox { border-radius: 16px; background: var(--chip); padding: 16px; margin: 16px 0; display: grid; gap: 12px; }
+.askbox p { margin: 0; }
+.askbox .seg { background: var(--bg); }
+.askbox .seg button[aria-pressed="true"] { background: var(--chip); }
+.wait { display: flex; align-items: center; gap: 12px; }
+.wait i { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--fg); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.toast { position: fixed; left: 50%; bottom: var(--b); transform: translateX(-50%); z-index: 30; background: var(--btn); color: var(--btn-fg); padding: 0 20px; border-radius: 24px; font-size: 15px; font-weight: 600; box-sizing: border-box; width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 4px; }
+.toast span { padding: 12px 0; } .toast button { flex: none; min-height: 48px; margin-right: -12px; padding: 0 12px; color: var(--mark); font-weight: 700; }
+:root[data-theme="dark"] .toast button { color: #7a5c00; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .toast button { color: #7a5c00; } }
+
+/* 再生の画面 */
+.player { background: #000; aspect-ratio: 16 / 9; width: 100%; max-width: 100%; position: sticky; top: 0; z-index: 4; }
+.player iframe, .player > div, .player video { width: 100%; height: 100%; display: block; border: 0; background: #000; }
+.player.audio { aspect-ratio: auto; padding: 14px 16px; color: #eef0f2; }
+.player.audio .an { font-size: 13px; opacity: .85; }
+.player.audio > div { height: auto; }
+.stage { display: contents; }
+.podhead { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; align-items: center; padding-block: 8px 4px; }
+.podhead b { font-size: 18px; line-height: 1.4; display: block; }
+.about { padding-block: 10px 0; }
+.about p { margin: 0; }
+.about h2 { font-size: 18px; line-height: 1.4; margin: 0 0 2px; }
+.open-yt { display: flex; gap: 12px; align-items: center; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.primary { min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--btn); color: var(--btn-fg); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.primary:disabled { opacity: .5; }
+.lines { list-style: none; margin: 8px 0 0; padding: 0 0 24px; }
+.ln { display: grid; grid-template-columns: 40px 1fr; gap: 0 8px; padding: 10px; margin-inline: -10px; border-radius: 14px; }
+.ln.now { background: var(--now); }
+.ln .t { font-size: 12px; line-height: 30px; color: var(--sub); font-variant-numeric: tabular-nums; min-height: 48px; text-align: left; text-decoration: none; display: flex; align-self: start; }
+.ln .body { min-width: 0; }
+.ln .en { font-size: var(--en); line-height: 1.55; }
+.w { border-radius: 4px; cursor: pointer; padding: 1px 0; }
+.w:hover { background: var(--chip); }
+.w.mine { box-shadow: inset 0 -3px var(--mark); border-radius: 0; }
+.w.hit { background: var(--mark); color: var(--mark-fg); border-radius: 4px; }
+.ln .jp { font-size: var(--jp); line-height: 1.6; color: var(--sub); margin-top: 3px; }
+.ln .jp-btn { font-size: 13px; color: var(--sub); min-height: 36px; padding: 0 12px; margin-top: 4px; background: var(--chip); border-radius: 999px; }
+.ln .jp[hidden] + .jp-btn { display: inline-flex; align-items: center; }
+.lines.go .ln { cursor: pointer; }
+/* 手で字幕を動かして今の文が見えなくなったときだけ出る */
+.here { position: sticky; bottom: 12px; z-index: 3; height: 0; display: flex; justify-content: center; align-items: flex-end; }
+.here button { min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--btn); color: var(--btn-fg); font-size: 15px; font-weight: 700; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); flex: none; }
+.sync { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--chip); border-radius: 14px; padding: 8px 8px 8px 16px; margin-top: 12px; font-size: 14px; }
+.sync.on { position: sticky; top: 8px; z-index: 3; background: var(--mark); color: var(--mark-fg); font-weight: 700; }
+.sync button { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--bg); color: var(--fg); font-weight: 700; flex: none; }
+
+/* 下の小さなプレーヤー（ほかの画面を見ている間も流し続ける。見終わったら、つぎの1本） */
+.mini { position: relative; display: flex; align-items: center; border-top: 1px solid var(--line); background: var(--bg);
+  padding: 0 max(4px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); }
+.mini .go { flex: 1; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; text-align: left; }
+.mini .pic { flex: none; width: 85px; height: 48px; border-radius: 8px; overflow: hidden; background: #000; }
+.mini .pic.sq { width: 48px; background: var(--chip); }
+.mini .pic > * { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.mini .tx { min-width: 0; } .mini b, .mini small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini b { font-size: 15px; font-weight: 600; } .mini small { font-size: 13px; color: var(--sub); }
+.mini i { position: absolute; left: 0; top: -1px; height: 2px; background: var(--fg); }
+
+/* 再生の操作 */
+.ctrl { border-top: 1px solid var(--line); background: var(--bg);
+  padding: 2px max(12px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
+.ctrl .barrow { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.ctrl .barrow span { min-width: 40px; } .ctrl .barrow span:last-child { text-align: right; }
+.ctrl input[type="range"] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 32px; margin: 0; background: none; cursor: pointer; }
+.ctrl input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--fg) var(--p, 0%), var(--line) var(--p, 0%)); }
+.ctrl input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--fg); }
+.ctrl input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--fg) var(--p, 0%), var(--line) var(--p, 0%)); }
+.ctrl input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--fg); }
+.ctrl .btns { display: flex; justify-content: space-around; align-items: center; max-width: 520px; margin: 0 auto; }
+.ctrl .btns button { min-width: 56px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; color: var(--sub); gap: 2px; border-radius: 14px; }
+.ctrl .btns svg { width: 26px; height: 26px; color: var(--fg); }
+.ctrl .btns button[aria-pressed="true"] { background: var(--mark); color: var(--mark-fg); }
+.ctrl .btns button[aria-pressed="true"] svg { color: var(--mark-fg); }
+.ctrl .btns .play { width: 60px; min-width: 60px; height: 60px; border-radius: 50%; background: var(--btn); }
+.ctrl .btns .play svg { width: 32px; height: 32px; color: var(--btn-fg); }
+
+/* 下から出る板（単語・絞り込み・字幕と音声） */
+.sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 20; animation: fade .18s; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--bg); border-radius: 20px 20px 0 0; max-height: 76%; overflow-y: auto; animation: rise .22s cubic-bezier(.2,.8,.3,1);
+  padding: 8px max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
+.sheet.still, .sheet-bg.still { animation: none; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+.sheet { overscroll-behavior: none; }
+.sheet.s-word { box-shadow: 0 0 0 1px var(--line); }  /* 後ろを暗くしないので、線で境目を見せる */
+.sheet .grip { width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 14px; }
+.sheet .x { position: sticky; float: right; top: 0; z-index: 1; margin: -10px -12px 0 8px; background: var(--bg); color: var(--sub); }
+.sheet h2 { font-size: 27px; line-height: 1.25; margin: 0; font-weight: 800; letter-spacing: -0.01em; }
+.sheet h2.mid { font-size: 20px; }
+.sheet .head { font-size: 15px; color: var(--sub); }
+.sheet ol { margin: 10px 0; padding-left: 1.4em; display: grid; gap: 4px; }
+.sheet .wtitle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sheet .acts { display: flex; gap: 8px; margin-top: 14px; }
+.sheet .acts .chip { min-height: 48px; padding: 0 14px; font-weight: 600; white-space: nowrap; }
+.addw { flex: 1; min-height: 48px; padding: 0 12px; border-radius: 999px; background: var(--btn); color: var(--btn-fg); font-size: 15px; font-weight: 700; }
+.addw[aria-pressed="true"] { background: var(--chip); color: var(--fg); }
+.say { width: 44px; height: 44px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--chip); flex: none; }
+.say svg { width: 22px; height: 22px; }
+.say.sm { width: 32px; height: 32px; } .say.sm svg { width: 16px; height: 16px; }
+.sheet h3 { font-size: 13px; color: var(--sub); font-weight: 700; margin: 18px 0 6px; }
+.sheet .phr.in1 { margin: 8px 0 0; }
+.rates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.rates button { min-height: 56px; border-radius: 14px; background: var(--chip); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rates button[aria-pressed="true"] { background: var(--btn); color: var(--btn-fg); }
+.sheet .switch { margin: 8px 0 0; border-top: 0; }
+.sheet .acts2 { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 10px; } .sheet .acts2 .textbtn { padding: 0; }
+.sheet details summary { min-height: 48px; display: flex; align-items: center; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; margin: 14px 0 0; font-size: 15px; } .keys dt { font-weight: 700; } .keys dd { margin: 0; color: var(--sub); }
+.sheet .phr, .sheet .ex { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.sheet .phr li { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; }
+.sheet .phr .pm { grid-column: 2; font-size: 15px; }
+.sheet .phr .in { font-size: 12px; font-weight: 700; margin-left: 6px; background: var(--mark); color: var(--mark-fg); border-radius: 4px; padding: 0 5px; }
+.sheet .ex li { font-size: 15px; line-height: 1.5; }
+.sheet .ex .ej { color: var(--sub); font-size: 14px; }
+.sheet .ex .src { font-size: 12px; color: var(--sub); text-decoration: underline; text-underline-offset: 3px; min-height: 32px; text-align: left; }
+.sheet .ctx { font-size: 15px; color: var(--sub); }
+.sheet .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.textbtn { min-height: 48px; padding: 0 8px; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; }
+
+/* 単語帳 */
+.wrow { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.wrow > button { width: 100%; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; min-height: 48px; }
+.wrow .word { font-weight: 700; font-size: 19px; }
+.wrow .cnt { font-size: 13px; color: var(--sub); align-self: center; font-variant-numeric: tabular-nums; }
+.wrow .mean { grid-column: 1 / -1; font-size: 15px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.wrow .more { padding-top: 8px; display: grid; gap: 6px; font-size: 15px; }
+.jp .ai { margin-left: 6px; font-size: 11px; color: var(--sub); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+.wrow.done .word { color: var(--sub); text-decoration: line-through; }
+.empty { padding: 48px 0; text-align: center; color: var(--sub); }
+
+/* 設定 */
+.set { border-bottom: 1px solid var(--line); padding: 18px 0; display: grid; gap: 8px; }
+.set h3 { font-size: 17px; margin: 0; }
+.set p { margin: 0; }
+.set .field { display: flex; gap: 8px; }
+.set .field input { flex: 1; min-width: 0; min-height: 48px; font: 16px var(--font); padding: 0 14px; border: 0; border-radius: 12px; background: var(--chip); color: var(--fg); }
+details.set { display: block; } details.set summary { font-size: 17px; font-weight: 700; min-height: 32px; cursor: pointer; } details.set > p, details.set > ol { margin-top: 10px; }
+.steps { margin: 0; padding-left: 1.4em; font-size: 15px; display: grid; gap: 6px; }
+.shift { display: flex; align-items: center; gap: 8px; }
+.shift button { min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--chip); font-size: 15px; }
+.shift b { min-width: 5em; text-align: center; font-variant-numeric: tabular-nums; }
+.seg { display: flex; background: var(--chip); border-radius: 14px; padding: 4px; }
+.seg button { flex: 1; min-height: 44px; border-radius: 10px; font-size: 15px; }
+.seg button[aria-pressed="true"] { background: var(--bg); font-weight: 700; box-shadow: 0 0 0 1px var(--line); }
+.check { display: inline-block; width: 19px; height: 19px; margin-right: 5px; vertical-align: -3px; color: var(--ok); }
+.watch { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; font-size: 14px; }
+.watch:empty { display: none; }
+.watch span { color: var(--sub); }
+.watch span.fin { color: var(--ok); font-weight: 700; }
+.watch button { min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--chip); font-size: 14px; font-weight: 600; }
+code { font-size: 15px; background: var(--chip); padding: 1px 6px; border-radius: 6px; word-break: break-all; }
+.set .ev { font-size: 15px; margin: 0; }
+.set .ev a { color: var(--sub); }
+
+/* 復習 */
+.revbox { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.revbox p { margin: 0; }
+.card { padding-block: 8px 32px; }
+.card .rhead { display: flex; align-items: center; justify-content: space-between; }
+.card .ctxen { font-size: 19px; line-height: 1.6; margin: 16px 0 8px; }
+.card .word2 { font-size: 34px; font-weight: 800; margin: 8px 0; display: flex; align-items: center; gap: 12px; }
+.card .ans { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+.card .ans p { margin: 0 0 6px; }
+.grade { display: flex; gap: 12px; margin-top: 20px; }
+.grade button { flex: 1; min-height: 52px; border-radius: 999px; font-weight: 700; }
+.secondary { background: var(--chip); }
+.btn2 { min-height: 48px; padding: 0 18px; border-radius: 999px; font-weight: 700; }
+.send { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.send h3 { font-size: 17px; margin: 0; }
+.send .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.send textarea { width: 100%; min-height: 120px; font: 13px/1.4 ui-monospace, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); }
+
+/* 話す練習 */
+.talk { border-top: 1px solid var(--line); padding: 16px 0 40px; }
+.talk h2 { font-size: 17px; margin: 0 0 4px; }
+.talk .opts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.talk .opts button { min-height: 48px; padding: 0 18px; border-radius: 999px; background: var(--chip); font-size: 15px; font-weight: 700; }
+.talk .clock { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 8px 0; }
+.talk .ask { font-size: 15px; margin: 0 0 4px; }
+.talk .hint { font-size: 15px; color: var(--sub); margin: 0 0 12px; }
+.talk audio { width: 100%; margin: 8px 0; }
+.talk .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.talk .topic { font-size: 19px; font-weight: 700; line-height: 1.5; margin: 8px 0; }
+.talk .live { font-size: 17px; line-height: 1.6; background: var(--chip); border-radius: 12px; padding: 10px 12px; min-height: 48px; margin: 8px 0; }
+.talk .picks { list-style: none; margin: 8px 0; padding: 0; border-top: 1px solid var(--line); }
+.talk .picks button { width: 100%; text-align: left; padding: 12px 0; min-height: 48px; border-bottom: 1px solid var(--line); font-size: 17px; }
+.talk .rounds { border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; margin: 8px 0; }
+.talk .rounds th, .talk .rounds td { padding: 4px 16px 4px 0; text-align: left; border-bottom: 1px solid var(--line); }
+.talk .rounds th { color: var(--sub); font-weight: 400; }
+.talk .fbbox { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.talk .fbbox h3 { font-size: 15px; margin: 0 0 6px; }
+.talk .fb { white-space: pre-wrap; font-size: 15px; line-height: 1.7; margin: 0; }
+.talk .secondary { min-height: 48px; padding: 0 18px; border-radius: 999px; font-weight: 700; }
+.speak .ev { font-size: 15px; margin: 0 0 8px; }
+.speak .ev a { color: var(--sub); }
+
+@media (min-width: 900px) {
+  .app { flex-direction: row-reverse; }
+  .tabs { flex-direction: column; justify-content: flex-start; border-top: 0; border-right: 1px solid var(--line); width: 88px; padding-top: 12px; }
+  .tabs button { flex: none; min-height: 72px; }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  .wrap.wide { max-width: 1120px; }
+  .top { padding-inline: 32px 24px; }
+  .top.home { max-width: 1152px; width: 100%; margin: 0 auto; box-sizing: border-box; padding-inline: 16px; }
+  .list.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px 20px; padding-top: 4px; }
+  .list.grid .vrow { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0; align-items: start; }
+  .list.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  .watchpage { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr); max-width: 1440px; margin: 0 auto; align-items: start; }
+  .watchpage .stage { display: block; position: sticky; top: 0; padding: 8px 8px 16px 32px; }
+  .watchpage .player { position: relative; border-radius: 16px; overflow: hidden; }
+  .watchpage .stage .pad { padding-inline: 0; }
+  .watchpage .script { padding-inline: 24px 32px; }
+  .watchpage.pod { grid-template-columns: 340px minmax(0, 1fr); max-width: 1120px; }
+  .watchpage.pod .podhead { grid-template-columns: 1fr; }
+  .sheet { left: auto; right: 24px; bottom: 24px; width: 440px; border-radius: 20px; box-sizing: border-box; box-shadow: 0 16px 48px rgba(0,0,0,.28); }
+  .sheet .grip { visibility: hidden; margin-bottom: 0; }
+  .sheet-bg { background: rgba(0,0,0,.18); }
+  .list.grid { align-items: start; }
+  .tabs button { border-radius: 14px; margin: 0 8px; }
+}
+@media (hover: hover) {
+  .ico:hover, .tabs button:hover { background: var(--chip); } .vrow:hover .th img, .sc:hover .th img { opacity: .85; }
+  .later:not([aria-pressed="true"]) { opacity: 0; } .has:hover .later, .later:focus-visible { opacity: 1; }
+}
+/* 横向きのスマホ: 操作を1列にして、字幕の場所を広くとる */
+@media (orientation: landscape) and (max-height: 500px) {
+  .top { min-height: 48px; padding-block: 0; }
+  .ctrl { display: flex; align-items: center; gap: 12px; padding-block: 0 env(safe-area-inset-bottom, 0px); }
+  .ctrl .barrow { flex: 1; order: 2; } .ctrl .btns { margin: 0; }
+  .ctrl .btns button { min-width: 52px; min-height: 48px; font-size: 0; gap: 0; }
+  .ctrl .btns .play { width: 48px; min-width: 48px; height: 48px; } .ctrl .btns .play svg { width: 26px; height: 26px; }
+  .sheet { left: auto; right: max(12px, env(safe-area-inset-right, 0px)); bottom: 8px; width: 390px; box-sizing: border-box; max-height: calc(100% - 16px); border-radius: 20px; }
+}
+/* 横向きのスマホの動画と、全画面: 映像を大きくして、今の文だけを重ねる */
+.theater { --bg: #000; --fg: #f0f1f3; --sub: #9da3ab; --line: #2c3035; --chip: #1a1c20; --btn: #f0f1f3; --btn-fg: #000; background: #000; color: var(--fg); }
+.theater .tabs, .theater .about, .theater .talk, .theater #ask, .theater #sync, .theater .here, .theater .mini { display: none; }
+.theater .top { position: fixed; inset: 0 0 auto; z-index: 7; padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px)); background: none; pointer-events: none; }
+.theater .top h1 { visibility: hidden; } .theater .top .back { margin: 0; }
+.theater .top .ico, .theater .top .jpt { pointer-events: auto; background: rgba(0, 0, 0, .5); color: #fff; border-radius: 50%; }
+.theater .main { position: relative; overflow: hidden; background: #000; }
+.theater .watchpage, .theater .watchpage .stage, .theater .script, .theater .lines { display: block; position: static; max-width: none; margin: 0; padding: 0; }
+.theater .player { position: absolute; inset: 0; width: auto; height: auto; aspect-ratio: auto; border-radius: 0; }
+.theater .ln { display: none; }
+.theater .ln.now { display: block; position: absolute; z-index: 6; left: 50%; bottom: 10px; transform: translateX(-50%); width: max-content; max-width: min(90%, 900px); box-sizing: border-box; margin: 0; padding: 8px 18px; text-align: center; background: rgba(0, 0, 0, .74); }
+.theater .ln .t { display: none; } .theater .ln .en { line-height: 1.4; } .theater .ln .jp { color: #d5d8dc; }
+.theater { --side: 430px; --foot: 112px; }  /* 右に出す板の幅・YouTube の映像の下にとる文の場所 */
+.theater:has(> .sheet) .ln.now { left: 12px; transform: none; max-width: calc(100% - var(--side)); }
+.theater .toast { bottom: auto; top: 12px; }
+/* YouTube の画面には何も重ねられない（YouTube の決まり）ので、映像を少し小さくして、文は下に出す */
+.theater .player:has(iframe) { inset: 0 auto var(--foot) 50%; transform: translateX(-50%); aspect-ratio: 16 / 9; }
+.theater:has(> .sheet) .player:has(iframe) { inset: 0 var(--side) auto 12px; transform: none; min-height: 200px; } .theater:has(> .sheet):has(iframe) .top { display: none; }
+.theater:has(iframe) .ln.now { bottom: 4px; max-height: calc(var(--foot) - 8px); overflow-y: auto; }
+.theater:has(iframe) .toast { top: auto; bottom: var(--b); }
+@media (min-width: 900px) and (min-height: 501px) { .theater { --en: 30px; --jp: 21px; --side: 512px; --foot: 190px; } .theater .ln.now { bottom: 28px; max-width: min(80%, 1100px); } .theater:has(> .sheet) .ln.now { left: 24px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+</style>
+
+<div class="app">
+  <div class="col">
+    <header class="top home" id="top"><h1>動画</h1></header>
+    <main class="main" id="main"><div class="pad"><p class="note">読み込んでいます…</p></div></main>
+    <div class="mini" id="mini" hidden></div>
+    <nav class="ctrl" id="ctrl" hidden></nav>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="切り替え">
+    <button data-tab="videos" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg>見る</button>
+    <button data-tab="pods">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4.5" height="6.5" rx="2"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="2"/></svg>聞く</button>
+    <button data-tab="words">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>単語帳</button>
+    <button data-tab="speak">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>話す</button>
+    <button data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>設定</button>
+  </nav>
+</div>
+
+<script>
+// 家の Wi-Fi（このパソコンの serve.py）か GitHub Pages で開いたときは、YouTube をページの中で再生できる。claude.ai ではできない
+const LOCAL = /^(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+const EMBED = LOCAL || location.hostname.endsWith("github.io");
+if (!EMBED) document.querySelector('[data-tab="pods"]').hidden = true;  // claude.ai では外の音声を流せない
+
+// 形が変わる動詞など。tools/build.py の IRREG と同じ中身にする
+const IRREG = {am:"be",is:"be",are:"be",was:"be",were:"be",been:"be",being:"be",has:"have",had:"have",does:"do",did:"do",done:"do",
+  went:"go",gone:"go",made:"make",said:"say",got:"get",gotten:"get",took:"take",taken:"take",came:"come",saw:"see",seen:"see",
+  knew:"know",known:"know",thought:"think",told:"tell",found:"find",gave:"give",given:"give",became:"become",began:"begin",begun:"begin",
+  brought:"bring",bought:"buy",built:"build",felt:"feel",kept:"keep",left:"leave",lost:"lose",meant:"mean",met:"meet",paid:"pay",
+  ran:"run",sent:"send",spent:"spend",stood:"stand",taught:"teach",understood:"understand",won:"win",wrote:"write",written:"write",
+  spoke:"speak",spoken:"speak",heard:"hear",held:"hold",led:"lead",fell:"fall",fallen:"fall",grew:"grow",grown:"grow",drew:"draw",
+  children:"child",people:"person",men:"man",women:"woman",better:"good",best:"good",worse:"bad",worst:"bad",mice:"mouse",feet:"foot",teeth:"tooth"};
+const SUF = [["ies","y"],["ied","y"],["ier","y"],["iest","y"],["es",""],["s",""],["ed",""],["ed","e"],["d",""],["ing",""],["ing","e"],["er",""],["est",""],["ly",""],["ily","y"]];
+function candidates(word) {
+  let w = word.toLowerCase().replace(/’/g, "'").replace(/'(s|d|ll|re|ve|m)$/, "").replace(/n't$/, "");
+  const out = [w];
+  if (IRREG[w]) out.push(IRREG[w]);
+  for (const [suf, rep] of SUF) {
+    if (w.endsWith(suf) && w.length - suf.length >= 2) {
+      const stem = w.slice(0, -suf.length) + rep;
+      out.push(stem);
+      if (rep === "" && stem.length >= 3 && stem.at(-1) === stem.at(-2) && !"aeiou".includes(stem.at(-1))) out.push(stem.slice(0, -1));
+    }
+  }
+  return [...new Set(out)];
+}
+
+const S = { videos: [], dict: {}, words: {}, tab: "videos", topic: "すべて", watch: "all", jpMode: "always", enMode: "always", repeat: false, cur: -1, review: null,
+  video: null, now: null, next: null, sheet: null, seq: 0, wide: false };  // video: 開いている画面、now: 流しているもの（一覧へもどっても流れ続ける）、next: 見終わったあとの「つぎ」
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+// 字幕と動画のずれ（秒、動画ごと）。＋なら字幕を遅らせる。TED のサイトから取った字幕は動画とずれることがあるので、手で合わせられるようにする
+const shiftOf = id => +(pref("shift-" + id) || 0);
+function pref(k, v) { try { if (v === undefined) return localStorage.getItem("douga-" + k); localStorage.setItem("douga-" + k, v); } catch (e) { return null; } }
+S.jpMode = pref("jp") || "always";
+S.enMode = pref("en") || "always";
+S.watch = pref("watch") || "all";
+// 一覧の並び方（2026-12-23「いつも同じ順番になる」で足した）。おまかせはページを開くたびに混ぜ直す。開いている間は同じ並び
+const ORDERS = { mix: ["おまかせ", "開くたびに並びが変わります。見終わった動画は下に。"], easy: ["聞きやすい順", "話す速さと長さで、聞きやすいものから。"], new: ["新しい順", "あとから入れた動画から。"] };
+S.order = ORDERS[pref("order")] ? pref("order") : "mix";
+const RND = {}, rnd = id => RND[id] ??= Math.random();
+// アメリカ英語とそれ以外を分ける（2026-12-24）。acc は話し手の国（build.py が videos.json の acc から出す）
+const isUS = v => v.acc === "アメリカ";
+S.acc = pref("acc") === "other" ? "other" : "us";
+S.rate = +pref("rate") || 1; S.step = pref("step") === "1";  // 速さと「1文ごとに止める」は、次に開いたときも同じ
+const setSize = k => { document.documentElement.dataset.size = k; };  // 字幕の文字の大きさ（0〜3）
+setSize(pref("fs") || 1);
+S.audio = pref("audio") === "1";  // 音声だけで聞く（TED の配信の動画だけ。2026-11-29 に足した）
+
+// ---- 日付（このブラウザの時計で YYYY-MM-DD） ----
+const dayStr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const today = () => dayStr(new Date());
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return dayStr(d); };
+const md = s => `${+s.slice(5, 7)}/${+s.slice(8, 10)}`;
+
+// ---- あとで見る（id を新しい順に）。一覧は開くたびに並びが混ざるので、あとで見たいものを置いておく場所がいる ----
+let LATER = []; try { LATER = JSON.parse(pref("later") || "[]"); } catch (e) {}
+function setLater(id, on) { if (on === LATER.includes(id)) return; LATER = LATER.filter(x => x !== id); if (on) LATER.unshift(id); pref("later", JSON.stringify(LATER)); }
+
+// ---- 聞いた量（このブラウザに日ごとに残す）。s: 流した秒、w: 聞いた語数（流れた字幕の語数）、sp: 話す練習の回数 ----
+let LG = {}; try { LG = JSON.parse(pref("listen") || "{}"); } catch (e) {}
+let lgDirty = false, lastTickAt = 0, lastRaw = 0;
+const goalMin = () => +(pref("goal") || 30);   // 1日の目標（分）。研究で決まった数ではない。設定で変えられる
+function addListen(k, n) { const r = LG[today()] ||= { s: 0, w: 0, sp: 0 }; r[k] = (r[k] || 0) + n; lgDirty = true; }
+function saveListen() { if (lgDirty) { pref("listen", JSON.stringify(LG)); lgDirty = false; } }
+
+// ---- 見た記録（このブラウザに動画ごとに残す）。t: 見ていた位置（秒）、b: 流した場所（10秒ごとの番号）、done: 見終わった ----
+let P = {}; try { P = JSON.parse(pref("prog") || "{}"); } catch (e) {}
+let progDirty = false, progSavedAt = 0;
+// 見終わり: 最後の文まで来て、話の半分以上を流したとき（前は9割で、少し飛ばしただけで印が付かなかった。2026-11-29 に緩めた）
+const BUCKET = 10, MIN_T = 5, DONE_RATIO = 0.5;
+const CHECK = `<svg class="check" viewBox="0 0 24 24" role="img" aria-label="見終わった"><path d="M4 12.5l5.5 5.5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function saveProg() { if (progDirty) { pref("prog", JSON.stringify(P)); progDirty = false; } saveListen(); progSavedAt = Date.now(); }
+// 話の終わり＝最後の字幕の終わり。動画の長さは出どころ（TED の配信と YouTube）で10〜30秒ちがうので使わない
+const endOf = v => v.lines.at(-1)?.e || v.dur;
+// 最後の文が始まったら終わりまで来たとみなす（最後の字幕の終わりは推定で、動画より数秒長いことがある）
+const lastAt = v => v.lines.at(-1)?.s ?? v.dur;
+function watchState(v) { const r = P[v.id]; return r?.done ? "done" : r?.t >= MIN_T ? "part" : "none"; }
+// 最後まで来たのに見終わりにならなかった動画（r.end）は、また最初から（続きの位置が終わりなので）
+function resumeAt(v) { const r = P[v.id]; return r && !r.done && !r.end && r.t >= MIN_T && r.t < lastAt(v) ? Math.max(0, r.t - 2) : 0; }
+const coverage = (v, r) => (r?.b?.length || 0) / Math.max(1, (endOf(v) - (v.lines[0]?.s || 0)) / BUCKET);
+// from: 前に見たときから続けて流れていたなら、その位置（画面を消している間は見張りが止まるので、間もまとめて印を付ける）
+function noteProgress(v, raw, t, ended, from = raw) {
+  const r = P[v.id] ||= { t: 0, b: [] };
+  if (r.done) return;
+  r.b ||= [];
+  for (let k = Math.floor(from / BUCKET); k <= Math.floor(raw / BUCKET); k++) if (!r.b.includes(k)) { r.b.push(k); progDirty = true; }
+  if (Math.abs(r.t - raw) >= 1) { r.t = Math.round(raw); r.at = Date.now(); progDirty = true; }  // at: 「つづきから」を新しい順に並べるため
+  const atEnd = ended || t >= lastAt(v);
+  if (!atEnd && r.end) { delete r.end; progDirty = true; }
+  // 終わりへ飛ばしただけでは印を付けないよう、話の半分以上を流したときだけ見終わりにする
+  if (atEnd && coverage(v, r) >= DONE_RATIO) { P[v.id] = { done: 1 }; setLater(v.id, false); progDirty = true; saveProg(); renderWatch(); return; }
+  if (atEnd && !r.end) { r.end = 1; progDirty = true; saveProg(); renderWatch(); return; }
+  if (Date.now() - progSavedAt > 5000) saveProg();
+}
+function setDone(v, on) {
+  if (on) { P[v.id] = { done: 1 }; setLater(v.id, false); } else delete P[v.id];
+  progDirty = true; saveProg(); renderWatch();
+}
+function renderWatch() {
+  const el = $("#watch"), v = S.video; if (!el || !v) return;
+  el.innerHTML = S.now && S.now.id !== v.id ? `<button data-playthis>この回を流す</button>`
+    : watchState(v) === "done"
+    ? `<span class="fin">${CHECK}${ENDED(v)}</span>`
+    : P[v.id]?.end
+    ? `<span>最後まで来ました（流したのは全体の${Math.round(coverage(v, P[v.id]) * 100)}%）</span><button data-mark="1">${ENDED(v)}印を付ける</button>`
+    : "";
+}
+addEventListener("pagehide", saveProg);
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveProg(); else if (EMBED && (waiting().length || Date.now() - askedAt > 6e5)) checkAsked(); });
+
+// ---- 単語帳の置き場所: claude.ai では db、家の Wi-Fi では serve.py、どちらも無ければこのブラウザ ----
+const Store = {
+  kind: "browser", db: null,
+  async init() {
+    if (LOCAL) {
+      try { const r = await fetch("api/words"); if (r.ok) { this.kind = "local"; S.words = await r.json(); return; } } catch (e) {}
+    }
+    try { S.words = JSON.parse(pref("words") || "{}"); } catch (e) { S.words = {}; }
+    if (window.claude?.use) {
+      const db = await window.claude.use("db").catch(() => null);
+      if (db) {
+        this.kind = "db"; this.db = db;
+        db.collection("words").onSnapshot(snap => {
+          S.words = {}; snap.docs.forEach(d => { S.words[d.id] = d.data(); });
+          if (!S.video && (S.tab === "words" || (S.tab === "videos" && dueIds().length !== S.dueShown))) render();
+        }, () => {});
+      }
+      // claude.ai 版だけ: Claude に見てもらう（sample）・質問を読み上げる（tts）・話した言葉を文字にする（dictation）
+      window.claude.use("sample").then(s => { S.sample = s; if (T.phase === "done") renderTalk(); }).catch(() => {});
+      window.claude.use("tts").then(x => { S.tts = x; }).catch(() => {});
+      window.claude.use("dictation").then(d => {
+        if (!d) return;
+        STT.dict = d;
+        d.onPartial(({ text }) => { if (T.phase === "talk") { T.interim = text; showLive(); } });
+        d.onFinal(({ text }) => { if (T.phase === "talk" || T.phase === "done") { T.text = (T.text + " " + text).trim(); T.interim = ""; showLive(); } });
+        if (!T.phase && $("#talk")) renderTalk();
+      }).catch(() => {});
+    }
+  },
+  async put(id, doc) {
+    S.words[id] = doc;
+    try {
+      if (this.kind === "db") await this.db.collection("words").doc(id).set(doc);
+      else if (this.kind === "local") await fetch("api/words/" + encodeURIComponent(id), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(doc) });
+      else pref("words", JSON.stringify(S.words));
+    } catch (e) { console.warn("単語帳に書けませんでした", e); }
+  },
+  async del(id) {
+    delete S.words[id];
+    try {
+      if (this.kind === "db") await this.db.collection("words").doc(id).delete();
+      else if (this.kind === "local") await fetch("api/words/" + encodeURIComponent(id), { method: "DELETE" });
+      else pref("words", JSON.stringify(S.words));
+    } catch (e) {}
+  },
+};
+
+// ---- 画面 ----
+const TITLES = { videos: "動画", pods: "ポッドキャスト", words: "単語帳", speak: "話す", settings: "設定" };
+const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I = { back: SVG('<path d="M15 5l-7 7 7 7"/>'), plus: SVG('<path d="M12 5v14M5 12h14"/>'), more: SVG('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'),
+  find: SVG('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>'), down: SVG('<path d="M6 9l6 6 6-6"/>'), tune: SVG('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
+  tick: SVG('<path d="M4 12.5l5.5 5.5L20 6.5" stroke-width="3"/>'), x: SVG('<path d="M6 6l12 12M18 6L6 18"/>'), save: SVG('<path d="M6.5 4h11v16l-5.5-4.5L6.5 20z"/>'),
+  ear: SVG('<path d="M4 15v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4.5" height="6.5" rx="2"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="2"/>'), wide: SVG('<path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/>') };
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+// S.stack: 切り替えの上に重ねて開く画面（追加・番組）。S.scroll: 一覧へもどったときの位置
+S.stack = []; S.scroll = {};
+const place = () => S.tab + (S.stack.at(-1)?.type || "") + (S.stack.at(-1)?.id || "");
+const saveScroll = () => { if (!S.video) S.scroll[place()] = $("#main").scrollTop; };
+function markTabs() { document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === S.tab ? "page" : "false")); }
+function setTab(tab) {
+  if (tab === S.tab && !S.video && !S.stack.length && !S.review) return $("#main").scrollTo({ top: 0, behavior: calm() });  // 今の切り替えをもう一度押したら、上へ
+  saveScroll(); leave(); S.tab = tab; S.review = null; S.stack = [];
+  markTabs(); render(); $("#main").scrollTop = S.scroll[tab] || 0;
+}
+function render() {
+  const main = $("#main"), top = S.stack.at(-1);
+  if (S.el) document.body.append(S.el);  // 流している映像は、画面を描き直す間だけよけておく（同じ処理の中で置き直すので止まらない）
+  document.body.classList.toggle("watching", !!S.video);
+  if (S.video) renderVideo(main);
+  else {
+    if (top) {
+      $("#top").className = "top";
+      $("#top").innerHTML = `<button class="ico back" data-back aria-label="もどる">${I.back}</button><h1>${top.type === "add" ? "探す・追加" : esc(top.name || "番組")}</h1>`;
+      (top.type === "add" ? renderAdd : renderShow)(main, top);
+    } else {
+      $("#top").className = "top home";
+      $("#top").innerHTML = `<h1>${TITLES[S.tab]}</h1>${EMBED && S.tab === "videos" ? `<button class="ico" data-add aria-label="探す">${I.find}</button>` : ""}${EMBED && (S.tab === "videos" || S.tab === "pods") ? `<button class="ico" data-add aria-label="動画やポッドキャストを追加">${I.plus}</button>` : ""}`;
+      ({ videos: renderList, pods: renderPods, words: renderWords, speak: renderSpeak, settings: renderSettings })[S.tab](main);
+    }
+    main.scrollTop = 0;
+  }
+  theater(); bars(); syncHist();
+}
+const media = v => !!(v && (v.hls || v.audio));   // このページの <video>・<audio> で流すもの（TED の配信とポッドキャスト）
+const has = v => !!(v.lite || v.lines.length);    // 字幕があるもの（lite は、一覧だけ先に届いて字幕はこれから）
+const live = () => S.played || playing();         // 一度でも流れた・流しはじめている（開いただけで流していないものは、画面を離れたら残さない）
+// 動画の画面を離れる。TED と音声は、下の小さなプレーヤーで流し続ける。
+// YouTube は止める（見えない所で流すのは YouTube の決まりで禁止: https://developers.google.com/youtube/terms/developer-policies ）
+function leave() {
+  closeSheet(); talkReset(); $("#toast")?.remove();
+  if (!media(S.now) || !live() || player?.getPlayerState?.() === 0) stopPlayer();
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  S.video = S.startAt = null;
+}
+function goBack() {
+  if (S.video) leave(); else { closeSheet(); S.stack.pop(); }
+  if (S.stack.at(-1)?.type === "video") return openItem(S.stack.pop().v);  // 例文や「探す」から来たときは、見ていた動画へ
+  render(); $("#main").scrollTop = S.scroll[place()] || 0;
+}
+// 端末やブラウザの「もどる」で、重ねた画面（板・動画・番組）を1枚ずつ閉じる（前は、動画を見ているときに押すとアプリごと閉じた）。
+// 重なりの数だけ履歴を積んでおく。続けて変わるので、落ちついてから1回だけそろえる
+const depth = () => S.stack.length + !!S.video + !!S.sheet;
+let H = history.state?.d || 0, hop = 0, histT = 0;
+function syncHist() {
+  clearTimeout(histT);
+  histT = setTimeout(() => {
+    if (Date.now() - hop < 500) return;   // 履歴をもどしている途中。終わると popstate でまたここへ来る
+    const d = depth();
+    while (H < d) history.pushState({ d: ++H }, "");
+    if (H > d) { hop = Date.now(); history.go(d - H); }
+  });
+}
+addEventListener("popstate", e => {
+  const ours = Date.now() - hop < 500; hop = 0; H = e.state?.d || 0;
+  if (!ours) while (depth() > H) S.sheet ? closeSheet() : goBack();
+  syncHist();
+});
+const keepVideo = () => S.stack.push({ type: "video", id: S.video.id, v: S.video });  // 動画の上に別の画面を重ねるとき、もどれるように積んでおく
+// 動画・ポッドキャストを開く。at は流す秒（字幕の時刻ではなく、音声の時刻）
+function openItem(v, at) {
+  // 流しているものをもう一度開いたときは、止めずに画面だけ出す。字幕のない回を見に行くときも、今のは流したままにする
+  const keep = at == null && media(S.now) && (S.now.id === v.id || live() && !has(v) && !S.next);
+  saveScroll(); closeSheet(keep ? undefined : true); talkReset();
+  if (S.video && S.video.id !== v.id && !S.next) keepVideo();
+  if (!keep) stopPlayer();
+  S.next = null; S.video = v; S.startAt = at == null ? null : { id: v.id, t: Math.max(0, at) };
+  render(); S.startAt = null;
+}
+// 単語帳・例文から、その場面へ。t は字幕の時刻
+function openScene(id, t) {
+  const v = S.videos.find(x => x.id === id);
+  if (v) openItem(v, t + shiftOf(id)); else toast("合言葉を入れると開けます");
+}
+// 見ている位置を変えずに描き直す
+function redraw() {
+  const m = $("#main"), y = m.scrollTop, x = $(".chips")?.scrollLeft || 0;
+  render(); m.scrollTop = y; const c = $(".chips"); if (c) c.scrollLeft = x;
+}
+// 板の中で設定を変えたとき。再生は止めずに、変わった所だけ描き直す
+function again() {
+  if (S.video) { renderLines(); S.cur = -1; if (!S.away) S.jump = "auto"; } else redraw();
+  if (S.sheet === "filter") openFilter(true); else if (S.sheet === "more") openMore(true);
+}
+// 下に出す短い知らせ。label と fn を渡すと、右に押せる言葉がつく
+let toastT = 0;
+const lift = () => $("#toast")?.style.setProperty("--b", innerHeight - $("#main").getBoundingClientRect().bottom + 16 + "px");  // 下の操作・小さなプレーヤー・切り替えに重ならない高さ
+function toast(msg, label, fn) {
+  $("#toast")?.remove(); clearTimeout(toastT);
+  const el = document.createElement("div"); el.id = "toast"; el.className = "toast"; el.setAttribute("role", "status");
+  el.innerHTML = `<span>${esc(msg)}</span>${label ? `<button>${label}</button>` : ""}`;
+  if (label) $("button", el).onclick = () => { el.remove(); fn(); };
+  document.body.append(el); lift(); toastT = setTimeout(() => el.remove(), label ? 7000 : 3500);
+}
+
+// ---- 一覧の部品 ----
+const isPod = v => v.kind === "pod";
+const art = (url, px) => esc(String(url || "").replace(/\/\d+x\d+bb\./, `/${px}x${px}bb.`));
+const mins = s => s ? `${Math.max(1, Math.round(s / 60))}分` : "";
+const pace = v => !v.wpm ? "" : `${v.wpm < 140 ? "ゆっくり" : v.wpm < 170 ? "ふつう" : "速い"} ${v.wpm}語/分`;   // 区切りは Claude が決めた目安
+function thumb(v) {
+  const st = watchState(v), pct = st === "part" ? Math.min(100, Math.round((P[v.id].t || 0) / endOf(v) * 100)) : 0, pod = isPod(v);
+  return `<span class="th${pod ? " sq" : ""}${st === "done" ? " seen" : ""}"><img src="${pod ? art(v.art, 300) : `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}" alt="" loading="lazy" decoding="async" onerror="this.remove()">${pct ? `<i class="pg"><b style="width:${pct}%"></b></i>` : ""}${pod || !v.dur ? "" : `<span class="dur">${mmss(v.dur)}</span>`}${st === "done" ? `<span class="sn" role="img" aria-label="見終わった">${I.tick}</span>` : ""}</span>`;
+}
+function rowHTML(v) {
+  const meta = isPod(v) ? [mins(v.dur), pace(v), v.show] : [v.topic, isUS(v) ? "" : !v.acc || v.acc === "不明" ? "国が不明" : v.acc, pace(v)];
+  return `<li class="has"><button class="vrow${isPod(v) ? " sq" : ""}" data-vid="${v.id}">${thumb(v)}<span><span class="ja">${esc(v.ja)}</span><span class="meta">${esc(meta.filter(Boolean).join("・"))}</span></span></button><button class="ico later" data-later="${v.id}" aria-pressed="${LATER.includes(v.id)}" aria-label="${LATERS(v)}">${I.save}</button></li>`;
+}
+const LATERS = v => isPod(v) ? "あとで聞く" : "あとで見る";
+const card = v => `<button class="sc${isPod(v) ? " sq" : ""}" data-vid="${v.id}">${thumb(v)}<span class="ja">${esc(v.ja)}</span></button>`;
+// 一覧の上の棚: つづきから・あとで見る
+function shelvesHTML(items) {
+  const part = items.filter(v => watchState(v) === "part").sort((a, b) => (P[b.id].at || 0) - (P[a.id].at || 0)).slice(0, 10);
+  const later = LATER.map(id => items.find(v => v.id === id)).filter(v => v && !part.includes(v));
+  return [["つづきから", part], [later[0] && LATERS(later[0]), later]].map(([name, vs]) => vs.length ? `<h2 class="sec">${name}</h2><div class="shelf">${vs.map(card).join("")}</div>` : "").join("");
+}
+// 棚だけを描き直す。上が伸び縮みしても、見ている所は動かさない
+function drawShelves() {
+  const el = $("#shelves"), m = $("#main"); if (!el) return;
+  const h = el.offsetHeight, y = m.scrollTop; el.innerHTML = shelvesHTML(S.videos.filter(v => isPod(v) === (S.tab === "pods")));
+  if (y > h) m.scrollTop = y + el.offsetHeight - h;
+}
+const accTabs = items => {
+  const n = items.filter(isUS).length;
+  return `<div class="ttabs" role="group" aria-label="英語の種類">${[["us", "アメリカ英語", n], ["other", "それ以外", items.length - n]].map(([k, l, c]) => `<button data-acc="${k}" aria-pressed="${S.acc === k}">${l}<small>${c}</small></button>`).join("")}</div>`;
+};
+const WATCH = { all: "すべて", none: "見ていない", part: "途中", done: "見終わった" };
+
+// 長い一覧と字幕は、まず見える分だけ出して、残りは少しずつ足す（全部を並べ終わるまで、何も出ずに待たされていた）
+let fillT = 0, listed = false;
+function fill(el, items, html, first, done) {
+  const put = (i, n) => {
+    el.insertAdjacentHTML("beforeend", items.slice(i, n).map((x, k) => html(x, i + k)).join("")); done?.(i);
+    if (n < items.length) fillT = setTimeout(() => el.isConnected && put(n, n + 40), 30);
+  };
+  clearTimeout(fillT); el.innerHTML = ""; put(0, first);
+}
+const inAcc = () => S.videos.filter(v => !isPod(v) && isUS(v) === (S.acc === "us"));
+// 今の話題・絞り込み・並び方の動画
+function picked() {
+  const key = { mix: v => (watchState(v) === "done") + rnd(v.id), easy: v => v.wpm * Math.sqrt(v.dur), new: v => -(v.n ?? 0) }[S.order];
+  return inAcc().filter(v => (S.topic === "すべて" || v.topic === S.topic) && (S.watch === "all" || watchState(v) === S.watch)).sort((a, b) => key(a) - key(b));
+}
+function podList() {
+  const pods = S.videos.filter(isPod), split = !pods.every(isUS);
+  return pods.filter(v => !split || isUS(v) === (S.acc === "us")).sort((a, b) => b.n - a.n);
+}
+// 見終わったあとの「つぎ」: あとで見る → 今の並びで、このあとの見終わっていないもの
+function nextOf(v) {
+  const pod = isPod(v), ok = x => x && x.id !== v.id && isPod(x) === pod && has(x) && watchState(x) !== "done";
+  const list = pod ? podList() : picked(), i = list.findIndex(x => x.id === v.id);
+  return LATER.map(id => S.videos.find(x => x.id === id)).find(ok) || [...list.slice(i + 1), ...list.slice(0, i + 1)].find(ok) || null;
+}
+function renderList(main) {
+  const vids = S.videos.filter(v => !isPod(v)), topics = ["すべて", ...new Set(inAcc().map(v => v.topic))];
+  if (!topics.includes(S.topic)) S.topic = "すべて";
+  const vs = picked(), on = S.watch !== "all" || S.order !== "mix";
+  main.innerHTML = `<div class="pad wrap wide">
+    ${todayHTML()}
+    <div id="shelves">${shelvesHTML(vids)}</div>
+    ${accTabs(vids)}
+    <div class="chips" role="group" aria-label="話題"><button class="chip" data-filter aria-pressed="${on}" aria-label="並び方と絞り込み">${I.tune}${on ? esc([S.watch !== "all" && WATCH[S.watch], S.order !== "mix" && ORDERS[S.order][0]].filter(Boolean).join("・")) : "並び方"}</button>${topics.map(t => `<button class="chip" aria-pressed="${t === S.topic}" data-topic="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    ${vs.length ? `<ul class="list grid"></ul>` : `<p class="empty">${{ none: "この話題の動画は、全部見始めています。", part: "途中まで見た動画はありません。", done: "見終わった動画はまだありません。" }[S.watch] || "動画がありません。"}</p>`}
+    <div class="tail"></div>
+  </div>`;
+  if (vs.length) fill($(".list", main), vs, rowHTML, listed ? vs.length : 30);  // 2回目からは、見ていた所へもどれるように全部を一度に
+  listed = true;
+}
+function openFilter(still) {
+  const seg = (name, attr, items, cur) => `<h3>${name}</h3><div class="seg" role="group" aria-label="${name}">${items.map(([k, l]) => `<button data-${attr}="${k}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>`;
+  showSheet("filter", "並び方と絞り込み", `<h2 class="mid">並び方と絞り込み</h2>
+    ${seg("並び方", "order", Object.entries(ORDERS).map(([k, [l]]) => [k, l]), S.order)}<p class="small" style="margin:8px 0 0">${ORDERS[S.order][1]}</p>
+    ${seg("見た動画", "watch", Object.entries(WATCH), S.watch)}`, still);
+}
+
+// ---- 今日の聞いた量（一覧の上）。押すと7日の棒グラフ。流した時間だけ数える（claude.ai 版はページの中で流せないので出さない） ----
+const fmtN = n => n >= 10000 ? `${(n / 10000).toFixed(1)}万` : Math.round(n).toLocaleString();
+const hm = sec => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)}時間${m % 60}分` : `${m}分`; };
+// 1分以上聞いた日が何日つづいているか。今日まだ聞いていなくても、きのうまでの分は切らない
+function streak() {
+  const ok = k => (LG[addDays(k)]?.s || 0) >= 60;
+  let n = 0, k = ok(0) ? 0 : -1;
+  while (ok(k)) { n++; k--; }
+  return n;
+}
+function todayHTML() {
+  const due = S.dueShown = dueIds().length;
+  const dueRow = due ? `<button class="duerow" data-tab-go="words"><span>今日の単語の復習</span><b>${due}語</b></button>` : "";
+  if (!EMBED) return dueRow;
+  const goal = goalMin(), m = Math.round((LG[today()]?.s || 0) / 60), c = 2 * Math.PI * 18, p = Math.min(1, m / goal), n = streak();
+  return `<button class="today" data-chart aria-expanded="${!!S.chart}"><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"/>${p ? `<circle class="v${p === 1 ? " ok" : ""}" cx="22" cy="22" r="18" stroke-dasharray="${c * p} ${c}" transform="rotate(-90 22 22)"/>` : ""}</svg>
+    <span><b>今日 ${m}分</b><small>${p === 1 ? "目標まで聞きました" : `あと${goal - m}分で目標`}${n > 1 ? `・${n}日つづき` : ""}</small></span><span class="chev">${I.down}</span></button>
+    ${S.chart ? chartHTML(goal) : ""}${dueRow}`;
+}
+function chartHTML(goal) {
+  const days = [...Array(7)].map((_, k) => addDays(k - 6)), ms = days.map(d => (LG[d]?.s || 0) / 60), week = ms.reduce((a, m) => a + m, 0);
+  const all = Object.values(LG), totS = all.reduce((a, r) => a + (r.s || 0), 0), totW = all.reduce((a, r) => a + (r.w || 0), 0);
+  const W = 340, H = 90, top = 6, base = 68, bw = 32, gap = (W - 7 * bw) / 6, max = Math.max(goal * 1.25, ...ms);
+  const y = m => base - (base - top) * Math.min(m, max) / max;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="この7日に聞いた分数。点線は1日の目標${goal}分">`;
+  days.forEach((d, k) => {
+    const x = k * (bw + gap);
+    s += `<rect class="tr" x="${x}" y="${top}" width="${bw}" height="${base - top}" rx="6"/>`;
+    if (ms[k] >= 0.5) s += `<rect class="bar${ms[k] >= goal ? " ok" : ""}" x="${x}" y="${y(ms[k])}" width="${bw}" height="${base - y(ms[k])}" rx="6"/>`;
+    s += `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${k === 6 ? "今日" : "日月火水木金土"[new Date(d + "T00:00").getDay()]}</text>`;
+  });
+  s += `<line class="goal" x1="0" x2="${W}" y1="${y(goal)}" y2="${y(goal)}"/></svg>`;
+  return `<div class="meter">${s}<p class="small" style="margin:0">この7日 ${Math.round(week)}分・これまで ${hm(totS)}・およそ${fmtN(totW)}語（このブラウザの記録）</p></div>`;
+}
+
+// ---- ポッドキャスト（2026-12-29 に足した。Trancy のように、番組を探して聞き、字幕と訳をつける） ----
+// 番組と回の一覧は Apple の検索 API（無料・登録なし）から。音声は番組の配信元からそのまま流し、ここには置かない
+// 最初に並べる番組。TED Talks Daily と Planet Money は、広告の長さが変わって字幕がずれるので入れない（2026-12-29 に測った）
+const SHOWS0 = ["751574016", "1456966267", "1650591741", "1524310725", "1236907421", "1141877104", "1150510297"];
+const itunes = path => fetch("https://itunes.apple.com/" + path).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => j.results);
+const showOf = r => ({ id: String(r.collectionId), name: r.collectionName, by: r.artistName, art: r.artworkUrl600 || r.artworkUrl100 });
+try { S.shows = JSON.parse(pref("shows") || "null"); } catch (e) {}
+function saveShows() { pref("shows", JSON.stringify(S.shows)); }
+async function firstShows() {
+  if (S.shows || S.showsBusy) return;
+  S.showsBusy = true;
+  try { const rs = await itunes(`lookup?id=${SHOWS0.join(",")}&country=US`); S.shows = rs.filter(r => r.kind === "podcast").map(showOf); saveShows(); } catch (e) { S.showsErr = true; }
+  S.showsBusy = false;
+  if (S.tab === "pods" && !S.video && !S.stack.length) redraw();
+}
+// 番組をまたいだ「新しい回」。この60日の回を新しい順に
+async function loadNews() {
+  if (S.newsBusy || !S.shows?.length || S.news && Date.now() - S.newsAt < 36e5) return;
+  S.newsBusy = true; S.newsErr = false;
+  try {
+    const rs = await itunes(`lookup?id=${S.shows.map(s => s.id).join(",")}&media=podcast&entity=podcastEpisode&limit=6&country=US`), sh = {};
+    rs.filter(r => r.kind === "podcast").forEach(r => { sh[r.collectionId] = showOf(r); });
+    S.news = rs.filter(r => r.kind === "podcast-episode" && r.episodeUrl && sh[r.collectionId] && r.releaseDate.slice(0, 10) >= addDays(-60)).sort((a, b) => b.releaseDate.localeCompare(a.releaseDate)).map(e => epItem(e, sh[e.collectionId]));
+  } catch (e) { S.newsErr = true; }
+  S.newsBusy = false; S.newsAt = Date.now();
+  if (S.tab === "pods" && S.podNew && !S.video && !S.stack.length) redraw();
+}
+const showCard = s => `<button class="sc show" data-show="${s.id}"><span class="th sq"><img src="${art(s.art, 300)}" alt="" loading="lazy" decoding="async"></span><span class="ja">${esc(s.name)}</span></button>`;
+function renderPods(main) {
+  firstShows();
+  const pods = S.videos.filter(isPod), us = pods.filter(isUS).length, split = us < pods.length, list = podList();
+  const tab = (k, l, n, on) => `<button data-pod="${k}" aria-pressed="${on}">${l}${n == null ? "" : `<small>${n}</small>`}</button>`;
+  if (S.podNew) loadNews();
+  main.innerHTML = `<div class="pad wrap wide">
+    <button class="search" data-add>${I.find}番組を探す・リンクを貼る</button>
+    ${pendingHTML()}
+    <div id="shelves">${shelvesHTML(pods)}</div>
+    <h2 class="sec">番組</h2>
+    ${S.shows ? `<div class="shelf">${S.shows.map(showCard).join("")}</div>` : `<p class="note">${S.showsErr ? "番組を読みこめませんでした。通信を確かめて、開き直してください。" : "番組を読みこんでいます…"}</p>`}
+    <div class="ttabs" role="group" aria-label="回の一覧">${split ? tab("us", "アメリカ英語", us, !S.podNew && S.acc === "us") + tab("other", "それ以外", pods.length - us, !S.podNew && S.acc !== "us") : tab("sub", "字幕つき", pods.length, !S.podNew)}${tab("new", "新しい回", null, !!S.podNew)}</div>
+    ${S.podNew ? S.news ? `<ul class="list two">${S.news.map(e => epRow(e, true)).join("")}</ul>` : S.newsErr ? `<p class="note">読みこめませんでした。通信を確かめて、開き直してください。</p>` : `<div class="wait" style="margin-top:16px"><i></i><span class="note">読みこんでいます…</span></div>`
+    : list.length ? `<ul class="list two">${list.map(rowHTML).join("")}</ul>` : `<p class="note">${S.privateN || LOCAL ? "まだありません。番組から回を選んで、字幕をつけてみてください。" : `字幕つきの回は、合言葉を入れると出ます。<button class="textbtn" data-tab-go="settings">設定で入れる</button>`}</p>`}
+    <div class="tail"></div>
+  </div>`;
+}
+
+const EPS = {};  // 番組の id → 回の一覧（開いている間だけ覚える）
+async function openShow(id) {
+  saveScroll();
+  const known = (S.shows || []).find(s => s.id === id) || S.found?.find(s => s.id === id);
+  const top = { type: "show", id, ...known };
+  S.stack.push(top); render();
+  try {
+    if (!EPS[id] || Date.now() - EPS[id].at > 36e5) {
+      const rs = await itunes(`lookup?id=${id}&media=podcast&entity=podcastEpisode&limit=100&country=US`);
+      if (!rs.length) throw new Error("none");
+      const sh = showOf(rs[0]);
+      EPS[id] = { sh, at: Date.now(), eps: rs.slice(1).filter(e => e.episodeUrl).map(e => epItem(e, sh)) };
+    }
+    Object.assign(top, EPS[id].sh);
+  } catch (e) { top.err = !EPS[id]; }
+  if (S.stack.at(-1) === top && !S.video) redraw();
+}
+function epItem(e, sh) {
+  return { id: String(e.trackId), kind: "pod", title: e.trackName, ja: e.trackName, audio: e.episodeUrl, art: e.artworkUrl600 || sh.art, show: sh.name, showId: sh.id, by: sh.by,
+    date: (e.releaseDate || "").slice(0, 10), dur: Math.round((e.trackTimeMillis || 0) / 1000), desc: (e.description || "").slice(0, 600), lines: [], wpm: 0, words: 0, acc: "" };
+}
+const full = v => S.videos.find(x => x.id === v.id) || v;   // 字幕つきのものがあれば、そちらを使う
+const dateJa = s => s ? `${+s.slice(0, 4) === new Date().getFullYear() ? "" : s.slice(0, 4) + "年"}${+s.slice(5, 7)}月${+s.slice(8, 10)}日` : "";
+// 回の1行。feed: 番組をまたいだ一覧（番組の名前も出す）、same: どの回も同じ絵の番組（絵を並べない）
+function epRow(e, feed, same) {
+  const v = full(e), st = v.lines.length ? "字幕あり" : ASK[reqOf(v.id)?.st] ? "字幕を準備中" : "", seen = { done: "聞き終わった", part: "途中" }[watchState(v)];
+  return `<li><button class="vrow${same ? " txt" : " sq"}" data-ep="${v.id}">${same ? "" : thumb(v)}<span><span class="ja">${esc(v.ja)}</span><span class="meta">${st ? `<span class="st">${st}</span>・` : ""}${esc([dateJa(e.date), mins(v.dur), feed && e.show, same && seen].filter(Boolean).join("・"))}</span></span></button></li>`;
+}
+function renderShow(main, top) {
+  const eps = EPS[top.id]?.eps, same = eps && new Set(eps.map(e => e.art)).size === 1;  // どの回も同じ絵の番組は、絵を並べない
+  const mine = (S.shows || []).some(s => s.id === top.id);
+  main.innerHTML = `<div class="pad wrap">
+    <div class="showhead"><span class="th sq"><img src="${art(top.art, 300)}" alt=""></span><div><b>${esc(top.name || "")}</b><span class="small">${esc(top.by || "")}</span>
+      ${top.name ? `<div style="margin-top:8px"><button class="chip" data-keep="${top.id}" aria-pressed="${!mine}">${mine ? "番組に入っています" : "番組に入れる"}</button></div>` : ""}</div></div>
+    ${top.err ? `<p class="note">回の一覧を読みこめませんでした。通信を確かめて、開き直してください。</p>` : !eps ? `<div class="wait"><i></i><span class="note">回を読みこんでいます…</span></div>`
+      : `${S.privateN ? `<button class="switch" role="switch" aria-checked="${autoIds().includes(top.id)}" data-auto="${top.id}"><span>新しい回に、自動で字幕<small>45分までの回を、1日2つまで${pref("gh") ? "" : "。開いた画面で「Create」を押すと決まります"}</small></span><i></i></button>` : ""}<ul class="list">${eps.map(e => epRow(e, false, same)).join("")}</ul>`}<div class="tail"></div></div>`;
+}
+
+// ---- 追加（リンクを貼る・番組を探す） ----
+const YT_RE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/;
+function openAdd(q = "") { saveScroll(); if (S.video) { keepVideo(); leave(); } S.stack.push({ type: "add", q }); render(); if (q) search(q); else $("#addQ")?.focus(); }
+function renderAdd(main, top) {
+  main.innerHTML = `<div class="pad wrap">
+    <form class="search" id="addF">${I.find}<input id="addQ" type="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="言葉・番組の名前・リンク" aria-label="動画を探す言葉か、番組の名前か、YouTube・ポッドキャストのリンク" value="${esc(top.q || "")}">${navigator.clipboard?.readText ? `<button type="button" data-paste>貼る</button>` : ""}</form>
+    <div id="found"></div>${pendingHTML()}<div class="tail"></div></div>`;
+  showFound(top);
+}
+// 動画帳の中を探す。空白で区切った言葉が全部入っているもの
+function hitsOf(q) {
+  const ks = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return q.trim().length < 2 || /^https?:/.test(q) ? [] : S.videos.filter(v => { const s = [v.ja, v.title, v.channel, v.show, v.topic].join(" ").toLowerCase(); return ks.every(k => s.includes(k)); }).slice(0, 50);
+}
+function showFound(top) {
+  const el = $("#found"); if (!el) return;
+  const v = top.item && full(top.item), hits = hitsOf(top.q || "");
+  const inBook = hits.length ? `<h2 class="sec">動画帳の中</h2><ul class="list">${hits.map(rowHTML).join("")}</ul>` : "";
+  el.innerHTML = top.busy ? `<div class="wait" style="margin-top:20px"><i></i><span class="note">さがしています…</span></div>${inBook}`
+    : v ? `<ul class="list" style="margin-top:12px"><li><button class="vrow${isPod(v) ? " sq" : ""}" data-openfound>${thumb(v)}<span><span class="ja">${esc(v.ja)}</span><span class="meta">${esc([v.show || v.channel, mins(v.dur)].filter(Boolean).join("・"))}</span></span></button></li></ul>
+      ${has(v) ? `<p class="note">もう入っています。押すと開きます。</p>` : askHTML(v)}`
+    : top.shows ? `<h2 class="sec">番組</h2><div class="shelf">${top.shows.map(showCard).join("")}</div>${inBook}${ytLink(top.q)}`
+    : (inBook && !top.msg ? "" : `<p class="note" style="margin-top:16px">${esc(top.msg || "YouTube の動画か、ポッドキャストの回のリンクを貼ると、字幕と訳をつけられます。")}</p>`) + inBook + (top.q && top.msg && !YT_RE.test(top.q) ? ytLink(top.q) : "");
+}
+// YouTube の中は無料では探せない（検索の API に登録がいる）ので、YouTube の検索を開いてリンクを持ってきてもらう
+const ytLink = q => /^https?:/.test(q) ? "" : `<a class="textbtn" style="padding:0;margin-top:16px" href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener">YouTube で「${esc(q)}」を探す</a><p class="small" style="margin:0">見つけた動画のリンクをコピーして、上の欄に貼ってください。</p>`;
+async function search(q) {
+  const top = S.stack.at(-1); if (top?.type !== "add") return;
+  q = q.trim(); top.q = q; top.item = top.shows = top.msg = null;
+  const now = top.seq = (top.seq || 0) + 1;
+  if (!q) return showFound(top);
+  top.busy = true; showFound(top);
+  try {
+    const yt = q.match(YT_RE), ap = q.match(/podcasts\.apple\.com\/[^\s]*\/id(\d+)(?:[^\s]*[?&]i=(\d+))?/);
+    if (yt) {
+      const id = yt[1], o = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent("https://www.youtube.com/watch?v=" + id)}&format=json`).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (o) top.item = { id, title: o.title, ja: o.title, channel: o.author_name, dur: 0, lines: [], wpm: 0, words: 0, acc: "", topic: "自分で追加" };
+      else top.msg = "この動画は見つかりませんでした。非公開か、ほかのページで流せない動画かもしれません。";
+    } else if (ap) {
+      const rs = await itunes(`lookup?id=${ap[1]}&media=podcast&entity=podcastEpisode&limit=200&country=US`), sh = rs[0] && showOf(rs[0]);
+      const e = ap[2] && rs.find(x => String(x.trackId) === ap[2]);
+      if (e) top.item = epItem(e, sh); else if (sh) { top.shows = S.found = [sh]; if (ap[2]) toast("その回は古くて出せませんでした。番組を開きます"); } else top.msg = "番組が見つかりませんでした。";
+    } else if (/spotify\.com|^https?:/.test(q)) {
+      top.msg = /spotify/.test(q) ? "Spotify のリンクからは音声を取れません。番組の名前で探してください。" : "このリンクには対応していません。YouTube か Apple Podcasts のリンクか、番組の名前を入れてください。";
+    } else {
+      top.shows = S.found = (await itunes(`search?term=${encodeURIComponent(q)}&media=podcast&limit=25&country=US`)).map(showOf);
+      if (!top.shows.length) { top.shows = null; top.msg = "番組が見つかりませんでした。英語の名前で探してみてください。"; }
+    }
+  } catch (e) { top.msg = "さがせませんでした。通信を確かめて、もう一度ためしてください。"; }
+  if (top.seq === now) { top.busy = false; showFound(top); }
+}
+
+// ---- 字幕と訳を頼む。頼みは自分だけの受け箱（非公開の GitHub）に入り、家のパソコン（tools/add.py）が片づける ----
+const INBOX = "daguixishan7-dot/douga-eigo-inbox";
+const ASK = { wait: "順番を待っています", listen: "音声を文字にしています", heard: "訳を待っています", tr: "日本語に訳しています" };
+S.reqs = {};  // 受け箱の今のようす（つないであるときだけ分かる）
+let ASKED = []; try { ASKED = JSON.parse(pref("asked") || "[]"); } catch (e) {}  // このブラウザから頼んだもの
+const saveAsked = () => pref("asked", JSON.stringify(ASKED = ASKED.slice(-40)));
+const reqOf = id => S.reqs[id] || (ASKED.some(a => a.id === id) ? { st: "wait" } : null);
+const waiting = () => [...ASKED, ...Object.values(S.reqs).filter(r => r.v && !ASKED.some(a => a.id === r.v.id)).map(r => r.v)].filter(a => !S.videos.some(v => v.id === a.id && v.lines.length) && S.reqs[a.id]?.st !== "fail");
+function askHTML(v) {
+  if (!S.privateN && !LOCAL) return `<div class="askbox"><p>字幕と訳をつけるには、設定で合言葉を入れてください。</p><button class="primary" data-tab-go="settings">設定を開く</button></div>`;
+  const r = reqOf(v.id);
+  if (r && r.st !== "fail") return `<div class="askbox"><div class="wait"><i></i><div><p><b>${ASK[r.st] || "もうすぐ出ます"}</b></p><p class="small">${esc(r.st === "wait" && r.msg ? r.msg : "できると、ここに字幕が出ます。閉じても大丈夫です。")}</p></div></div>
+    ${pref("gh") || !ASKED.some(a => a.id === v.id) ? "" : `<p class="small"><a href="https://github.com/${INBOX}/issues" target="_blank" rel="noopener">GitHub の受け箱</a>に入っていなければ、<button data-unask="${v.id}" style="text-decoration:underline">取り消して頼み直す</button></p>`}</div>`;
+  return `<div class="askbox">${r ? `<p><b>字幕をつけられませんでした</b><br><span class="small">${esc(r.msg)}</span></p>` : ""}
+    <div class="seg" role="group" aria-label="英語の種類">${[["アメリカ", "アメリカ英語"], ["", "それ以外"]].map(([k, l]) => `<button data-askacc="${k}" aria-pressed="${(S.askAcc ?? "アメリカ") === k}">${l}</button>`).join("")}</div>
+    <button class="primary" data-ask="${v.id}">${r ? "もう一度頼む" : "字幕と訳をつける"}</button>
+    <p class="small">${isPod(v) ? "20分の回で、10〜15分ほどかかります。" : "数分かかります。"}家のパソコンがついているときに進みます。${pref("gh") ? "" : "<br>押すと GitHub の画面が開くので、緑の「Create」を1回押してください。"}</p></div>`;
+}
+const askArea = v => v.lines.length ? "" : !v.lite ? askHTML(v)
+  : S.loadErr ? `<p class="note">字幕を読みこめませんでした。通信を確かめて、開き直してください。</p>` : `<div class="wait" style="margin-top:16px"><i></i><span class="note">字幕を読みこんでいます…</span></div>`;
+function pendingHTML() {
+  const ws = waiting(); if (!ws.length) return "";
+  return `<h2 class="sec">準備中</h2><ul class="list">${ws.map(a => `<li><button class="vrow${isPod(a) ? " sq" : ""}" data-asked="${esc(a.id)}">${thumb(a)}<span><span class="ja">${esc(a.title)}</span><span class="meta">${ASK[reqOf(a.id)?.st] || "もうすぐ出ます"}</span></span></button></li>`).join("")}</ul>`;
+}
+const inbox = (path, opt) => fetch(`https://api.github.com/repos/${INBOX}/${path}`, { ...opt, cache: "no-store", headers: { Authorization: `Bearer ${pref("gh")}`, Accept: "application/vnd.github+json" } })
+  .then(r => { if (r.status === 401) localStorage.removeItem("douga-gh"); if (!r.ok) throw new Error(r.status); return r.json(); });  // 401: 鍵が切れた。消すと、つなぎ直した鍵がほかの端末から届く
+// 鍵があればそのまま送る。なければ GitHub の画面を開いて「Create」を押してもらう
+async function send(req, title) {
+  title = title.slice(0, 120);
+  if (!pref("gh")) { open(`https://github.com/${INBOX}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(JSON.stringify({ ...req, desc: (req.desc || "").slice(0, 200) }))}`, "_blank", "noopener"); return true; }
+  try { await inbox("issues", { method: "POST", body: JSON.stringify({ title, body: JSON.stringify(req) }) }); return true; }
+  catch (e) { toast(/40[134]/.test(e.message) ? "GitHub につながりませんでした。設定でつなぎ直してください" : "送れませんでした。もう一度ためしてください"); return false; }
+}
+// 自動で字幕をつける番組。パソコンが公開ページに書いた一覧（S.meta）と、この端末で変えたばかりのもの（1日だけ）の新しいほう
+function autoIds() {
+  let mine = null; try { mine = JSON.parse(pref("auto") || "null"); } catch (e) {}
+  return mine && mine.at > (S.meta?.at || 0) && Date.now() - mine.at < 864e5 ? mine.ids : S.meta?.auto || [];
+}
+async function setAuto(id) {
+  const old = autoIds(), on = !old.includes(id), ids = on ? [...old, id] : old.filter(x => x !== id), at = Date.now(), name = x => (S.shows || []).find(s => s.id === x)?.name || EPS[x]?.sh.name || "";
+  if (on && EPS[id] && !(S.shows || []).some(s => s.id === id)) { S.shows = [EPS[id].sh, ...(S.shows || [])]; S.news = null; saveShows(); }
+  if (!await send({ kind: "auto", id: "auto", at, st: "wait", msg: "", shows: ids.map(x => ({ id: x, name: name(x), acc: S.videos.find(v => v.showId === x)?.acc ?? "アメリカ" })) }, `自動の番組: ${ids.map(name).join("、") || "なし"}`)) return;
+  pref("auto", JSON.stringify({ at, ids })); redraw();
+  if (pref("gh")) toast(on ? "新しい回から字幕をつけます" : "自動をやめました");
+}
+async function ask(v) {
+  const pod = isPod(v), acc = S.askAcc ?? "アメリカ";
+  const req = { kind: pod ? "pod" : "yt", id: v.id, url: v.audio || "", title: v.title, show: v.show || v.channel || "", by: v.by || "", showId: v.showId || "", art: v.art || "", date: v.date || "", desc: v.desc || "", acc, st: "wait", msg: "" };
+  if (!await send(req, v.title)) return;
+  if (pref("gh")) toast("頼みました");
+  delete S.reqs[v.id];
+  ASKED = [...ASKED.filter(a => a.id !== v.id), { ...v, desc: "", acc }]; saveAsked();
+  drawAsk(); watchAsked();
+}
+function drawAsk() {
+  const top = S.stack.at(-1);
+  if (S.video) { const el = $("#ask"); if (el) el.innerHTML = askArea(S.video); } else if (top?.type === "add") renderAdd($("#main"), top); else if (S.tab === "pods" || S.tab === "videos") redraw();
+}
+// 待っているものがある間だけ、30秒ごとに見に行く
+let askTimer = null, askedAt = Date.now();
+function watchAsked() { clearInterval(askTimer); askTimer = waiting().length ? setInterval(checkAsked, 30000) : null; }
+async function checkAsked() {
+  if (document.hidden) return;
+  askedAt = Date.now();
+  const before = JSON.stringify([S.reqs, waiting().length]);
+  if (pref("gh")) {
+    try {
+      for (const i of (await inbox("issues?state=all&per_page=40")).reverse()) {
+        try { const r = JSON.parse(i.body); if (r.kind === "pod" || r.kind === "yt") S.reqs[r.id] = { st: r.st, msg: r.msg || "", v: ASK[r.st] && { ...r, ja: r.title, audio: r.url, channel: r.show, lines: [], dur: 0, wpm: 0, words: 0 } }; } catch (e) {}
+      }
+    } catch (e) {}
+  }
+  const got = await loadAdded().catch(() => 0);
+  if (got) toast("字幕ができました");
+  if (!gotLines() && (got || before !== JSON.stringify([S.reqs, waiting().length])) && !$("#sheet") && document.activeElement?.id !== "addQ") drawAsk();
+  watchAsked();
+}
+// 流しているもの・開いているものに字幕が届いたら、聞いている位置のまま字幕つきに替える
+function gotLines() {
+  const n = S.now && !S.now.lines.length && full(S.now), v = S.video && !S.video.lines.length && full(S.video);
+  if (n?.lines.length) { S.now = n; S.cur = -1; if (player) lockScreen(n); }
+  if (!v?.lines.length) return false;
+  S.video = v; $("#ask").innerHTML = ""; videoTop(v); renderLines(lineAt(v, pos() - shiftOf(v.id)) + 40); renderWatch(); renderTalk(); renderCtrl();
+  return true;
+}
+
+function videoTop(v) {
+  const pod = isPod(v);
+  $("#top").className = "top";
+  $("#top").innerHTML = `<button class="ico back" data-back aria-label="もどる">${I.back}</button><h1>${esc(pod ? v.show : EMBED ? "" : v.ja)}</h1>
+    ${EMBED && v.hls ? `<button class="ico" data-audio aria-pressed="${S.audio}" aria-label="音声だけで聞く" title="音声だけで聞く">${I.ear}</button>` : ""}
+    ${has(v) ? `<button class="jpt" data-jpt aria-pressed="${S.jpMode === "always"}" aria-label="日本語訳をいつも出す" title="日本語訳"><span>訳</span></button>` : ""}
+    ${EMBED && !pod && document.fullscreenEnabled ? `<button class="ico" data-c="full" aria-label="全画面" title="全画面（F）">${I.wide}</button>` : ""}<button class="ico" data-more aria-label="字幕と再生の設定" title="字幕と再生の設定">${I.more}</button>`;
+}
+function renderVideo(main) {
+  const v = S.video, pod = isPod(v), aud = S.audio && v.hls;
+  videoTop(v);
+  const yt = t => `https://www.youtube.com/watch?v=${v.id}&t=${Math.floor(t)}s`;
+  main.innerHTML = `<div class="watchpage${pod ? " pod" : ""}"><div class="stage">
+      ${pod ? `<div class="podhead pad"><span class="th sq"><img src="${art(v.art, 600)}" alt=""></span><div><b>${esc(v.ja)}</b><span class="small">${esc([dateJa(v.date), mins(v.dur)].filter(Boolean).join("・"))}</span></div></div>`
+      : EMBED ? `<div class="player${aud ? " audio" : ""}">${aud ? `<span class="an">音声だけで再生中（画面を消しても流れます）</span>` : ""}<div id="yt"></div></div>` : ""}
+      <div class="about pad">
+        ${EMBED ? pod ? "" : `<h2>${esc(v.ja)}</h2>` : `<div class="open-yt"><a class="primary" href="${yt(0)}" target="_blank" rel="noopener">YouTube で見る</a><span class="small">時間を押すと、その場面から開きます</span></div>`}
+        ${v.title !== v.ja ? `<p class="small">${esc(v.title)}</p>` : ""}<div class="watch" id="watch"></div></div>
+    </div>
+    <div class="script pad"><div id="ask">${askArea(v)}</div><div id="sync"></div><ol class="lines${EMBED ? " go" : ""}" id="lines"></ol><section class="talk" id="talk"></section>
+      <div class="here" id="here" hidden><button data-here>今の文へ</button></div></div></div>`;
+  main.scrollTop = 0; S.away = S.syncing = false;
+  // 途中まで見ていたら続きから。単語帳や例文から場面へ飛んだとき・英語の練習帳の「きれいな映像で見る」（#v=動画&t=秒）から来たときは、その場面から
+  const from = S.startAt?.id === v.id ? S.startAt.t : null, at = S.now?.id === v.id ? pos() : from ?? resumeAt(v);
+  renderLines(lineAt(v, at - shiftOf(v.id)) + 40); renderTalk();
+  if (EMBED && S.now?.id === v.id) { S.cur = -1; S.jump = "auto"; renderSync(); renderCtrl(); tick(); }  // 小さなプレーヤーから。流したまま大きな画面へ
+  else if (EMBED && !S.now) {
+    startPlayer(v, at, has(v));
+    if (from == null && at && has(v)) toast(`${mmss(at)} から続けます`, "最初から", () => seekTo(0));
+  }
+  renderWatch();
+}
+// first: 先に出す文の数（残りはすぐあとで足す）
+function renderLines(first = Infinity) {
+  const v = S.video, el = $("#lines"); if (!el) return;
+  const yt = t => `https://www.youtube.com/watch?v=${v.id}&t=${Math.floor(t)}s`;
+  fill(el, v.lines, (l, i) => `<li class="ln" data-i="${i}">
+      ${EMBED ? `<button class="t" data-seek="${l.s}">${mmss(l.s)}</button>` : `<a class="t" href="${yt(l.s)}" target="_blank" rel="noopener">${mmss(l.s)}</a>`}
+      <div class="body">${S.enMode === "tap" ? `<div class="reveal" hidden>` : ""}<div class="en">${wordsHTML(l.en)}</div>
+      ${S.jpMode === "never" ? "" : `<div class="jp" ${S.jpMode === "tap" ? "hidden" : ""}>${esc(l.ja || "（この文の訳はありません）")}${l.jc ? `<small class="ai" title="人の訳で抜けていた文を Claude が訳しました">AI訳</small>` : ""}</div>${S.jpMode === "tap" ? `<button class="jp-btn" data-showjp>訳を見る</button>` : ""}`}
+      ${S.enMode === "tap" ? `</div><button class="jp-btn" data-showen>英語を見る</button>` : ""}
+      </div></li>`, first, i => { markAll(i); if (S.jump) showNow(); });
+  const b = $("[data-jpt]"); if (b) b.setAttribute("aria-pressed", S.jpMode === "always");
+}
+// 字幕のずれを合わせる帯。広告の長さが変わる番組で、いま聞こえている文を押すだけで合わせられる
+function renderSync() {
+  const el = $("#sync"); if (!el) return;
+  $("#lines").classList.toggle("syncing", !!S.syncing);
+  el.innerHTML = S.syncing ? `<div class="sync on"><span>いま聞こえている文を押してください</span><button data-sync="0">やめる</button></div>`
+    : S.adShift ? `<div class="sync"><span>番組の広告の長さが変わったようです。字幕がずれていたら合わせてください。</span><button data-sync="1">合わせる</button></div>` : "";
+}
+const ENDED = v => isPod(v) ? "聞き終わった" : "見終わった";
+const SIZES = [["0", "小"], ["1", "中"], ["2", "大"], ["3", "特大"]];
+function openMore(still) {
+  const v = S.video, seg = (name, attr, items, cur) => `<h3>${name}</h3><div class="seg" role="group" aria-label="${name}">${items.map(([k, l]) => `<button data-${attr}="${k}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>`;
+  showSheet("more", "字幕と再生", `<h2 class="mid">字幕と再生</h2>
+    ${has(v) ? seg("文字の大きさ", "fs", SIZES, document.documentElement.dataset.size) + seg("日本語訳", "jp", [["always", "いつも"], ["tap", "押したら"], ["never", "出さない"]], S.jpMode) + seg("英語字幕", "en", [["always", "いつも"], ["tap", "押したら"]], S.enMode) : ""}
+    ${EMBED && has(v) ? `<button class="switch" role="switch" aria-checked="${S.step}" data-c="step"><span>1文ごとに止める<small>聞いて、まねして言う練習に</small></span><i></i></button>` : ""}
+    ${EMBED ? seg("おやすみタイマー", "sleep", [["", "切"], ["15", "15分"], ["30", "30分"], ["end", isPod(v) ? "この回まで" : "この動画まで"]], S.sleep?.k || "") : ""}
+    ${EMBED && v.lines.length ? `<h3>字幕のずれ</h3><div class="shift"><button data-shift="-0.5">早める</button><b id="shiftv">${shiftLabel(shiftOf(v.id))}</b><button data-shift="0.5">遅らせる</button></div><button class="textbtn" data-sync="1" style="padding:0">いま聞こえている文で合わせる</button>` : ""}
+    ${EMBED ? `<h3>印</h3><div class="shift">${watchState(v) === "done" ? `<button data-mark="0">${ENDED(v)}印を外す</button>` : `<button data-mark="1">${ENDED(v)}印を付ける</button>`}</div>` : ""}
+    ${v.credit ? `<h3>出どころ</h3><p class="small" style="margin:0">${esc(v.credit)}</p>` : ""}
+    <div class="row"><a class="textbtn" style="padding:0" href="${isPod(v) ? `https://podcasts.apple.com/us/podcast/id${esc(v.showId)}?i=${esc(v.id)}` : `https://www.youtube.com/watch?v=${v.id}`}" target="_blank" rel="noopener">${isPod(v) ? "Apple Podcasts で開く" : "YouTube で開く"}</a></div>`, still);
+}
+const RATES = [0.5, 0.75, 0.9, 1, 1.25, 1.5], rateNow = () => player?.getPlaybackRate?.() || S.rate;
+function openRate() {
+  const ok = player?.getAvailablePlaybackRates?.();   // YouTube は決まった速さだけ（0.9 は選べない）
+  showSheet("rate", "速さ", `<h2 class="mid">速さ</h2><div class="rates" role="group" aria-label="速さ">${RATES.filter(r => !ok?.length || ok.includes(r)).map(r => `<button data-rate="${r}" aria-pressed="${r === rateNow()}">${r}x</button>`).join("")}</div>`);
+}
+// パソコンのキー。YouTube（空白・K・F・/）と Trancy（←→で文・J で1文ごと・R でくり返し）に合わせた
+const KEYS = [["空白", "再生・止める"], ["← →", "前の文・次の文"], ["R", "今の文をくり返す"], ["J", "1文ごとに止める"], ["F", "全画面"], ["/", "探す"], ["Esc", "板を閉じる"], ["?", "この一覧"]];
+const openKeys = () => showSheet("keys", "キーの一覧", `<h2 class="mid">キーの一覧</h2><dl class="keys">${KEYS.map(([k, d]) => `<dt>${k}</dt><dd>${d}</dd>`).join("")}</dl>`);
+// still: 板の中で設定を変えたときの描き直し（動かさない・見ている所も変えない）
+function showSheet(kind, label, html, still) {
+  const y = still ? $("#sheet")?.scrollTop : 0, from = still ? S.opener : document.activeElement;
+  closeSheet(true); S.sheet = kind; S.opener = from;
+  const sh = document.createElement("section"); sh.className = "sheet s-" + kind + (still ? " still" : ""); sh.id = "sheet"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", label);
+  sh.innerHTML = `<div class="grip"></div><button class="ico x" data-closesheet aria-label="閉じる">${I.x}</button>${html}`;
+  if (kind !== "word") {  // 単語の板は、字幕を見ながら別の単語も押せるように、後ろを暗くしない
+    const bg = document.createElement("div"); bg.className = "sheet-bg" + (still ? " still" : ""); bg.id = "sheetBg"; bg.onclick = () => closeSheet(); document.body.append(bg);
+  }
+  document.body.append(sh); sh.scrollTop = y; $(".x", sh).focus({ preventScroll: true }); syncHist();
+  return sh;
+}
+function shiftLabel(n) { return n === 0 ? "ぴったり" : (n > 0 ? "+" : "") + n.toFixed(1) + "秒"; }
+function wordsHTML(text) {
+  // 先に単語に分けてから記号を置き換える（逆だと &quot; の quot が単語になり、「&quot;」がそのまま見えていた）
+  return String(text).split(/([A-Za-z]+(?:['’][A-Za-z]+)*)/).map((p, i) => i % 2 ? `<span class="w" role="button" tabindex="0">${p}</span>` : esc(p)).join("");
+}
+// 単語帳に入れて、まだ覚えていない単語に黄色の線を引く（前に入れた単語に、別の動画でまた出会ったと分かるように）
+function markAll(from = 0) {   // from: この番号の文から
+  const mine = new Set(Object.values(S.words).filter(w => !w.done).map(w => w.head));
+  if (mine.size) document.querySelectorAll(`.lines .ln:nth-child(n+${from + 1}) .w`).forEach(w => { if (mine.has(lookup(w.textContent)?.head)) w.classList.add("mine"); });
+}
+
+// ---- 単語の板 ----
+const LK = new Map();   // 引いた単語を覚えておく（同じ単語が何度も出るので）。辞書が変わったら空にする
+function lookup(word) {
+  const k = word.toLowerCase();
+  if (!LK.has(k)) { const c = candidates(k).find(c => S.dict[c]); LK.set(k, c ? { head: c, mean: S.dict[c] } : null); }
+  return LK.get(k);
+}
+function senses(mean) {
+  // 「answer」「ampere」のような略語の言いかえ（日本語を含まない意味）は後ろへ回す
+  // 長い見出し（take など）は「・」でも意味を区切っている
+  // （〈魚・獲物〉のように、かっこの中の「・」では区切らない）
+  const parts = []; let cur = "", depth = 0;
+  for (const ch of mean.replace(/『|』/g, "").replace(/ \/ /g, "\u0001")) {
+    if ("〈(（《[".includes(ch)) depth++;
+    if ("〉)）》]".includes(ch)) depth = Math.max(0, depth - 1);
+    if (ch === "\u0001" || (ch === "・" && depth === 0)) { parts.push(cur); cur = ""; } else cur += ch;
+  }
+  const all = [...parts, cur].map(s => s.trim()).filter(Boolean);
+  const jp = s => /[぀-ヿ一-鿿]/.test(s);
+  return [...all.filter(jp), ...all.filter(s => !jp(s))];
+}
+// ---- 発音（ブラウザに入っている読み上げを使う。無料。声はスマホやパソコンによってちがう） ----
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+function say(text) {
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 0.9;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(x => /^en[-_]US/i.test(x.lang)) || vs.find(x => /^en/i.test(x.lang)); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+// ---- 熟語と例文 ----
+const WRE = /[A-Za-z]+(?:['’][A-Za-z]+)*/g;
+function hasPhrase(en, phrase) {
+  const toks = [...en.matchAll(WRE)].map(m => candidates(m[0])), w = phrase.split(" ");
+  return toks.some((_, i) => w.every((x, k) => toks[i + k]?.includes(x)));
+}
+// ほかの文から3つ。訳があって、長すぎず短すぎない文。できるだけ別々の動画から
+function examples(head, cur) {
+  // その言葉の形（変化形も）になりそうな文字の並びで先に選び、辞書を引いて確かめる。全部の単語の索引を作るより、ずっと速い（遅いスマホで 8.6秒 → 0.1秒）
+  const stem = head.length > 2 ? head.slice(0, -1) : head, re = new RegExp(`\\b(?:${[stem + "[a-z'’]*", ...Object.keys(IRREG).filter(k => IRREG[k] === head)].join("|")})\\b`, "gi");
+  const all = [];
+  for (const v of S.videos) for (const l of v.lines)
+    if (l !== cur && l.ja && l.en.length >= 25 && l.en.length <= 140 && l.en.match(re)?.some(m => lookup(m)?.head === head)) all.push({ v, l });
+  all.sort((a, b) => Math.abs(a.l.en.length - 70) - Math.abs(b.l.en.length - 70));
+  const out = [], vids = new Set();
+  for (const x of all) { if (!vids.has(x.v.id)) { out.push(x); vids.add(x.v.id); } if (out.length === 3) break; }
+  return out;
+}
+function boldWord(en, head) {
+  return esc(en).replace(WRE, m => candidates(m).includes(head) ? `<b>${m}</b>` : m);
+}
+// まず意味だけの小さな板を出す。閉じたら、流していた所から続ける
+function openSheet(el) {
+  const was = S.resume || playing(), word = el.textContent, li = el.closest(".ln"), line = S.video.lines[+li.dataset.i], r = lookup(word), all = r ? senses(r.mean) : [];
+  const phs = r ? (S.dict._ph?.[r.head] || []).map(p => ({ p, mean: S.dict[p], in: hasPhrase(line.en, p), mine: S.dict._mine?.includes(p) })) : [], here = phs.filter(x => x.in).slice(0, 2);
+  const phHTML = xs => xs.map(x => `<li><button class="say sm" data-say="${esc(x.p)}" aria-label="${esc(x.p)} の発音">${SPK}</button><b>${esc(x.p)}${x.mine ? "＊" : ""}${x.in ? `<span class="in">この文</span>` : ""}</b><span class="pm">${esc(senses(x.mean).slice(0, 2).join(" / "))}</span></li>`).join("");
+  const sh = showSheet("word", word + " の意味", `<div class="wtitle"><h2>${esc(word)}</h2><button class="say" data-say="${esc(word)}" aria-label="発音を聞く">${SPK}</button></div>
+    ${r && r.head !== word.toLowerCase() ? `<div class="head">見出し: ${esc(r.head)}</div>` : ""}
+    ${r ? `<ol>${all.slice(0, 3).map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : `<p class="note">${S.dictOk ? "この辞書には見つかりませんでした。人の名前や固有名詞かもしれません。" : "辞書を読みこんでいます…"}</p>`}
+    ${here.length ? `<ul class="phr in1">${phHTML(here)}</ul>` : ""}
+    <div class="acts">${r ? `<button class="addw" id="addW"></button>` : ""}${EMBED ? `<button class="chip" data-line="${li.dataset.i}">${SPK}この文を聞く</button>` : ""}</div>
+    <details id="moreW"><summary>${r ? "例文・熟語・ほかの意味" : "Weblio で調べる"}</summary></details>`);
+  el.classList.add("hit"); if (was) player.pauseVideo(); S.resume = was;
+  say(word);
+  // 「例文・熟語・ほかの意味」は、押したときに作る（前は毎回作っていて、最初の1語が遅かった）
+  $("#moreW").addEventListener("toggle", e => {
+    const d = e.target; if (!d.open || d.children.length > 1) return;
+    const rest = phs.filter(x => !here.includes(x)).slice(0, 4), exs = r ? examples(r.head, line) : [];
+    d.insertAdjacentHTML("beforeend", `${exs.length ? `<h3>例文</h3><ul class="ex">${exs.map(x => `<li><button class="say sm" data-say="${esc(x.l.en)}" aria-label="例文を聞く" style="float:right;margin-left:8px">${SPK}</button>${boldWord(x.l.en, r.head)}<div class="ej">${esc(x.l.ja)}</div><button class="src" data-goto="${x.v.id}" data-t="${x.l.s}">${esc(x.v.ja)} ${mmss(x.l.s)}</button></li>`).join("")}</ul>` : ""}
+      ${rest.length ? `<h3>熟語</h3><ul class="phr">${phHTML(rest)}</ul>` : ""}
+      ${phs.some(x => x.mine) ? `<p class="small" style="margin:6px 0 0">＊は Claude が作った熟語の一覧から（辞書ではないので、まちがいがあるかもしれません）</p>` : ""}
+      ${all.length > 3 ? `<h3>ほかの意味</h3><ol start="4">${all.slice(3).map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
+      <a class="textbtn" style="padding:0" href="https://ejje.weblio.jp/content/${encodeURIComponent(r ? r.head : word.toLowerCase())}" target="_blank" rel="noopener">Weblio で詳しく</a>`);
+  });
+  if (r) {
+    const id = r.head.replace(/[^a-z0-9_.~:@+-]/g, "-");
+    // 初めての単語も、もう一度調べた（＝忘れていた）単語も、復習は明日から
+    const doc = () => ({ head: r.head, mean: all.slice(0, 3).join(" / "), en: line.en, ja: line.ja || "", vid: S.video.id, t: line.s,
+      n: (S.words[id]?.n || 0) + 1, done: false, box: 0, due: addDays(1), at: new Date().toISOString(), first: S.words[id]?.first || new Date().toISOString() });
+    const btn = $("#addW");
+    const show = () => { const on = !!S.words[id]; btn.setAttribute("aria-pressed", on); btn.innerHTML = on ? `${CHECK}単語帳に入れた` : "単語帳に入れる"; };
+    if (S.words[id]) Store.put(id, doc());  // もう入っている単語は、調べた回数を増やしてまだ覚えていない扱いに戻す
+    btn.onclick = () => { if (S.words[id]) Store.del(id); else Store.put(id, doc()); show(); markMine(r.head, !!S.words[id]); };
+    show(); markMine(r.head, !!S.words[id]);
+  }
+  placeSheet(sh, li, el);
+}
+// 押した文が板に隠れないようにする。パソコンでは、字幕ではなく映像の下に出す
+function placeSheet(sh, li, el) {
+  if (S.wide) return;   // 全画面と横向きでは右に出し、文のほうを左へよせる（見た目の指定で）
+  const m = $("#main"), box = m.getBoundingClientRect(), st = innerWidth >= 900 && innerHeight > 500 && $(".stage")?.getBoundingClientRect();
+  if (st) return Object.assign(sh.style, { left: st.left + 24 + "px", right: "auto", bottom: innerHeight - box.bottom + 12 + "px", width: Math.min(440, st.width - 32) + "px" });
+  const top = innerHeight - sh.offsetHeight - 8, r = li.getBoundingClientRect(), w = el.getBoundingClientRect(), pl = $(".player")?.offsetHeight || 0;
+  // できれば文の終わりまで、長い文なら頭が隠れない所まで。押した単語だけは必ず見えるように
+  const dy = Math.max(Math.min(r.bottom - top, r.top - box.top - pl - 4), w.bottom - top);
+  if (dy > 0) { userAt = Date.now(); m.scrollBy({ top: dy, behavior: calm() }); }
+}
+// 字幕の中の同じ単語に、黄色の線を付ける・外す
+function markMine(head, on) { document.querySelectorAll(".lines .w").forEach(w => { if (candidates(w.textContent).includes(head) && lookup(w.textContent)?.head === head) w.classList.toggle("mine", on); }); }
+// stay: 単語の板を閉じても、続きを流さない（▶ を押した・別の単語や画面へ移るとき）
+function closeSheet(stay) {
+  if (S.sheet === "word" && S.resume && !stay) { S.once = false; player?.playVideo(); }
+  S.sheet = S.resume = null;
+  if (!$("#sheet")) return;
+  $("#sheet").remove(); $("#sheetBg")?.remove();
+  document.querySelectorAll(".w.hit").forEach(w => w.classList.remove("hit"));
+  if (S.opener?.isConnected) S.opener.focus({ preventScroll: true });
+  S.opener = null; syncHist();
+}
+// 板を下へ引いて閉じる
+let pull = null;
+document.addEventListener("touchstart", e => { const sh = e.target.closest?.("#sheet"); pull = sh && sh.scrollTop <= 0 ? { sh, y: e.touches[0].clientY, d: 0 } : null; }, { passive: true });
+document.addEventListener("touchmove", e => {
+  if (!pull) return;
+  const d = e.touches[0].clientY - pull.y; if (d < 0 && !pull.d) { pull = null; return; }   // 先に上へ動かしたら、ふつうのスクロール
+  pull.d = Math.max(0, d); pull.sh.style.transform = `translateY(${pull.d}px)`;
+}, { passive: true });
+for (const ev of ["touchend", "touchcancel"]) document.addEventListener(ev, () => { if (!pull) return; const { sh, d } = pull; pull = null; if (d > 70) closeSheet(); else sh.style.transform = ""; });
+
+// ---- 復習（日をあけて思い出す）。思い出せたら次は 3→7→14→30→60日後、だめなら明日。60日後にも思い出せたら「覚えた」 ----
+// 読みもの（claude.ai）へ送った単語（sent）は、読みものの「単語帳」でまとめて復習するので、ここでは出さない（同じ単語を2か所で復習しないため）
+const GAPS = [1, 3, 7, 14, 30, 60];
+const dueOf = w => w.due || today();   // 復習の日がない（前からある）単語は、今日が復習の日
+function dueIds() {
+  const t = today();
+  return Object.entries(S.words).filter(([, w]) => !w.done && !w.sent && dueOf(w) <= t).sort((a, b) => dueOf(a[1]).localeCompare(dueOf(b[1]))).map(([id]) => id);
+}
+function nextDue() {
+  const t = today(), fut = Object.values(S.words).filter(w => !w.done && !w.sent && dueOf(w) > t).map(dueOf).sort();
+  return fut.length ? { day: fut[0], n: fut.filter(d => d === fut[0]).length } : null;
+}
+function grade(id, ok) {
+  const w = S.words[id]; if (!w) return;
+  const box = ok ? (w.box || 0) + 1 : 0;
+  const doc = { ...w, box, due: addDays(ok ? GAPS[Math.min(box, GAPS.length - 1)] : 1), ok: (w.ok || 0) + (ok ? 1 : 0), ng: (w.ng || 0) + (ok ? 0 : 1) };
+  if (ok && box >= GAPS.length) doc.done = true;
+  Store.put(id, doc);
+}
+function renderReview(main) {
+  const R = S.review, id = R.q[R.i], w = id && S.words[id];
+  if (!w) {
+    const nx = nextDue();
+    main.innerHTML = `<div class="pad wrap card"><p class="big">おわり</p>
+      <p class="note">${R.base}語を復習して、${R.ok}語を思い出せました。${nx ? `次の復習は ${md(nx.day)} に ${nx.n}語です。` : ""}</p>
+      <div class="grade"><button class="primary" data-revend>単語帳へ</button></div></div>`;
+    return;
+  }
+  const scene = EMBED ? `<button class="textbtn" data-goto="${esc(w.vid)}" data-t="${w.t}">この場面を見る</button>`
+    : `<a class="textbtn" href="https://www.youtube.com/watch?v=${esc(w.vid)}&t=${Math.floor(w.t)}s" target="_blank" rel="noopener">この場面を見る</a>`;
+  main.innerHTML = `<div class="pad wrap card">
+    <div class="rhead"><span class="note">${Math.min(R.i + 1, R.base)} / ${R.base}${R.i >= R.base ? "（もう一度）" : ""}</span><button class="textbtn" data-revend>やめる</button></div>
+    <p class="ctxen">${boldWord(w.en, w.head)} <button class="say sm" data-say="${esc(w.en)}" aria-label="文を聞く">${SPK}</button></p>
+    <p class="word2">${esc(w.head)}<button class="say" data-say="${esc(w.head)}" aria-label="発音を聞く">${SPK}</button></p>
+    ${R.show ? `<div class="ans"><p>${esc(w.mean)}</p><p class="note">${esc(w.ja)}</p>${scene}</div>
+      <div class="grade"><button class="secondary" data-grade="0">だめだった</button><button class="primary" data-grade="1">思い出せた</button></div>`
+    : `<p class="note">文の中での意味を、見る前に思い出してください。</p><div class="grade"><button class="primary" data-reveal>意味を見る</button></div>`}
+  </div>`;
+}
+
+// ---- 読みものの単語帳へ送る（コピー → 読みもので貼る）。英語の読みもの（claude.ai）の「単語帳」に1つにまとめる ----
+const EIGO_URL = "https://claude.ai/artifact/92yW419CqU3wmV8XKu48Yd";
+function sendText(ids) {
+  const words = ids.map(id => {
+    const w = S.words[id], v = S.videos.find(x => x.id === w.vid);
+    // 読みものは vid から YouTube のリンクを作るので、ポッドキャストのときは空にする
+    return { w: w.head, m: w.mean || "", en: w.en || "", ja: w.ja || "", vid: (w.vid || "").length === 11 ? w.vid : "", t: w.t || 0, vt: v?.ja || "",
+      box: w.box || 0, due: w.due || "", ok: w.ok || 0, ng: w.ng || 0, done: !!w.done, n: w.n || 1 };
+  });
+  return `英語の動画帳の単語 ${words.length}語。英語の読みものの「単語帳」の「動画帳の単語を入れる」に、この文を全部貼ってください。\n`
+    + JSON.stringify({ app: "douga-eigo", v: 1, words });
+}
+function markSent(ids) { const d = today(); ids.forEach(id => { const w = S.words[id]; if (w && !w.sent) Store.put(id, { ...w, sent: d }); }); }
+function sendHTML(total) {
+  if (!total) return "";
+  const ids = Object.keys(S.words), unsent = ids.filter(id => !S.words[id].sent).length;
+  return `<div class="send"><h3>読みものの単語帳に1つにまとめる</h3>
+    <p class="small">コピーして、読みものの「単語帳」→「動画帳の単語を入れる」に貼ると、1か所で復習できます。送った単語は、ここの復習には出ません。</p>
+    <div class="row">${unsent ? `<button class="secondary btn2" data-send="new">まだ送っていない ${unsent}語をコピー</button>` : `<span class="note">全部送りました。</span>`}
+      <a class="textbtn" href="${EIGO_URL}" target="_blank" rel="noopener">読みものを開く</a></div>
+    ${S.sendMsg ? `<p class="note" role="status">${esc(S.sendMsg)}</p>` : ""}
+    ${S.sendTxt ? `<p class="small">自動でコピーできませんでした。下の文を長押しして全部選び、コピーしてから「コピーした」を押してください。</p>
+      <textarea readonly id="sendTxt">${esc(S.sendTxt)}</textarea><div class="row"><button class="secondary btn2" data-sent>コピーした</button></div>` : ""}
+    ${unsent < ids.length ? `<button class="textbtn" data-send="all" style="justify-self:start">送った分も入れて、全部コピーし直す</button>` : ""}</div>`;
+}
+
+// ---- 単語帳 ----
+function renderWords(main) {
+  if (S.review) return renderReview(main);
+  const show = pref("wshow") || "todo";
+  const list = Object.entries(S.words).filter(([, w]) => show === "all" || !w.done).sort((a, b) => (b[1].at || "").localeCompare(a[1].at || ""));
+  const total = Object.keys(S.words).length, done = Object.values(S.words).filter(w => w.done).length;
+  const due = dueIds(), nx = nextDue();
+  main.innerHTML = `<div class="pad wrap">
+    ${total ? `<div class="revbox">${due.length ? `<p>今日の復習 <b>${due.length}語</b></p><button class="primary" data-rev>復習する</button>`
+      : `<p class="note">今日の復習はおわりです。${nx ? `次は ${md(nx.day)} に ${nx.n}語。` : ""}</p>`}</div>` : ""}
+    ${sendHTML(total)}
+    ${total ? `<p class="note" style="margin:12px 0 8px">${total}語のうち ${done}語 覚えた</p>
+    <div class="seg" role="group" aria-label="表示">${[["todo", "まだ"], ["all", "すべて"]].map(([k, l]) => `<button data-wshow="${k}" aria-pressed="${show === k}">${l}</button>`).join("")}</div>` : ""}
+    ${list.length ? `<ul class="list">${list.map(([id, w]) => `<li class="wrow ${w.done ? "done" : ""}" data-id="${esc(id)}">
+      <button data-open><span class="word">${esc(w.head)}</span><span class="cnt">${w.n}回${w.sent ? "・送った" : ""}</span><span class="mean">${esc(w.mean)}</span></button>
+      <div class="more" hidden>
+        <div>${esc(w.en)}</div><div class="small">${esc(w.ja)}</div>
+        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <button class="primary" data-done>${w.done ? "まだにもどす" : "覚えた"}</button>
+          ${EMBED ? `<button class="textbtn" data-jump>この場面を見る</button>` : `<a class="textbtn" href="https://www.youtube.com/watch?v=${esc(w.vid)}&t=${Math.floor(w.t)}s" target="_blank" rel="noopener">この場面を見る</a>`}
+          <button class="textbtn" data-del>消す</button></div>
+      </div></li>`).join("")}</ul>`
+      : `<p class="empty">${total ? "まだの単語はありません。" : "字幕の単語を押して「単語帳に入れる」を選ぶと、ここにたまります。"}</p>`}
+  </div>`;
+}
+
+// ---- 話す（動画を見なくても、面接の話題で話す練習ができる） ----
+function renderSpeak(main) {
+  const sp = [...Array(7)].map((_, k) => addDays(k - 6)).reduce((a, d) => a + (LG[d]?.sp || 0), 0);
+  main.innerHTML = `<div class="pad wrap speak">
+    <p class="note" style="margin:8px 0 16px">この7日で話した回数: <b>${sp}回</b>${sp ? "" : "。まずは1回、2分話してみましょう"}。動画の画面の下からも、その動画の要約や意見を話せます。</p>
+    <section class="talk" id="talk"></section>
+    <details class="set"><summary>話す力をのばすやり方</summary>
+      <p class="ev">・同じ話を、時間を短くしてくり返す（4分→3分→2分の「4/3/2」）と、時間を変えずにくり返すより、すらすら話せるようになった（ベトナムの学習者20人の研究）— <a href="https://doi.org/10.1002/tesq.232" target="_blank" rel="noopener">Thai & Boers (2016)</a></p>
+      <p class="ev">・ただし同じ研究で、時間を短くしたほうは正確さや言葉の難しさが上がらず、前と同じ言い方をそのままくり返しがちだった。時間を変えずにくり返したほうは、少しだけ正確さも上がった。直してもらうことを組み合わせると、すらすらさと正確さの両方が上がったという研究もある — <a href="https://discovery.ucl.ac.uk/10128571/1/LTR2021.pdf" target="_blank" rel="noopener">Tran & Saito (2021)</a></p>
+      <p class="ev">・音声認識を使った発音の練習は、15件の研究のまとめで中くらいの効果。1つ1つの音には大きく、リズムや抑揚には小さかった — <a href="https://www.cambridge.org/core/journals/recall/article/effectiveness-of-automatic-speech-recognition-in-eslefl-pronunciation-a-metaanalysis/A915444CF252B61D14961D2FE733822D" target="_blank" rel="noopener">Ngo ほか (2024)</a></p>
+      <p class="ev">・AI と話す練習は、話す機会がふえ、話す不安が減ったという報告が多い。ただし小さな研究や本人の感想が中心で、悪い面を調べた研究は足りない — <a href="https://diajeng.lldikti6.id/articles/18784" target="_blank" rel="noopener">24件のレビュー</a>。このページは、人と話す練習の代わりではなく、ひとりでたくさん話すための道具として使ってください。</p>
+      <p class="ev">・英検1級の面接: 5つの話題から1つ選び、考える1分（メモなし）→ 2分スピーチ → 4分の質問 — <a href="https://www.eiken.or.jp/eiken/exam/grade_1/solutions.html" target="_blank" rel="noopener">英検 1級の試験内容</a></p>
+    </details></div>`;
+  renderTalk();
+}
+
+// ---- 設定 ----
+const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new?name=douga-eigo&description=" + encodeURIComponent("動画帳から受け箱に頼みを入れる") + "&target_name=daguixishan7-dot&expires_in=365&issues=write";
+function renderSettings(main) {
+  const where = { db: "claude.ai（どの端末からでも同じ）", local: "このパソコンの douga-eigo/data/words.json", browser: "このブラウザの中だけ" }[Store.kind];
+  const seg = (name, attr, items, cur) => `<div class="seg" role="group" aria-label="${name}">${items.map(([k, l]) => `<button data-${attr}="${k}" aria-pressed="${String(cur) === String(k)}">${l}</button>`).join("")}</div>`;
+  main.innerHTML = `<div class="pad wrap">
+    <div class="set"><h3>日本語訳</h3>${seg("日本語訳の出し方", "jp", [["always", "いつも"], ["tap", "押したら"], ["never", "出さない"]], S.jpMode)}</div>
+    <div class="set"><h3>英語字幕</h3>${seg("英語字幕の出し方", "en", [["always", "いつも"], ["tap", "押したら"]], S.enMode)}
+      <p class="small">1回目は「押したら」で耳だけで聞き、2回目に字幕で確かめるのがおすすめです。</p></div>
+    <div class="set"><h3>字幕の文字の大きさ</h3>${seg("字幕の文字の大きさ", "fs", SIZES, document.documentElement.dataset.size)}</div>
+    ${EMBED ? `<div class="set"><h3>1日に聞く目標</h3>${seg("1日の目標", "goal", [15, 30, 45, 60].map(m => [m, m + "分"]), goalMin())}</div>` : ""}
+    ${(S.locked || S.privateN) && !LOCAL ? `<div class="set"><h3>自分用の動画とポッドキャスト</h3>
+      ${S.privateN ? `<p class="note">合言葉で開いています。</p>` : `<p class="small">合言葉を入れると、カギのかかったものが見られます。このブラウザが覚えます。</p>
+      <form id="keyF" class="field"><input id="keyI" autocomplete="off" autocapitalize="off" aria-label="合言葉"><button class="primary">開く</button></form><p class="small" id="keyMsg"></p>`}</div>` : ""}
+    ${S.privateN || LOCAL ? `<div class="set"><h3>追加をワンタップにする</h3>
+      ${pref("gh") ? `<p class="note">つながっています。「字幕と訳をつける」を押すだけで頼めます。</p><button class="textbtn" data-unlink style="justify-self:start;padding:0">この端末でつなぐのをやめる</button>`
+      : `<p class="small">鍵（トークン）を1回だけ作って貼ると、「Create」を押さなくてよくなります。${LOCAL ? "" : "どれか1台でつなげば、ほかの端末にも届きます。"}</p>
+      <ol class="steps"><li><a href="${esc(TOKEN_URL)}" target="_blank" rel="noopener">GitHub で鍵を作る</a>を開く</li><li>「Only select repositories」で <b>douga-eigo-inbox</b> だけを選ぶ</li><li>いちばん下の「Generate token」を押し、出てきた文字をここに貼る</li></ol>
+      <form id="ghF" class="field"><input id="ghI" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub のトークン"><button class="primary">つなぐ</button></form><p class="small" id="ghMsg">鍵でできるのは、受け箱に頼みを入れることだけです。${LOCAL ? "" : "ほかの端末へは、合言葉でカギをかけて届けます。"}</p>`}</div>` : ""}
+    ${S.privateN ? `<details class="set"><summary>iPhone の共有ボタンから足す</summary>
+      <p class="small">YouTube やポッドキャストの「共有」から、そのまま追加の画面を開けます。用意は1回だけです。</p>
+      <ol class="steps"><li><button class="textbtn" data-copyadd style="padding:0">このページの住所をコピー</button>する</li><li>「ショートカット」アプリの右上の「＋」→「アクションを追加」→「URLを開く」</li><li>「詳細」（ⓘ）で「共有シートに表示」をオンにする</li><li>URL の欄にコピーした住所を貼り、すぐ後ろに、キーボードの上の「ショートカットの入力」を入れる</li><li>名前を「動画帳に足す」にして「完了」</li></ol></details>` : ""}
+    ${EMBED && matchMedia("(hover: hover)").matches ? `<div class="set"><button class="textbtn" data-keys style="padding:0;justify-self:start">パソコンのキーの一覧</button></div>` : ""}
+    <details class="set"><summary>英検1級に向けた聞き方</summary>
+      <p class="ev">・英語字幕つきの動画は、リスニングの理解と単語の両方に大きな効果があった（リスニング15件・単語10件の研究のまとめ）— <a href="https://doi.org/10.1016/j.system.2013.07.013" target="_blank" rel="noopener">Montero Perez ほか (2013)</a></p>
+      <p class="ev">・ただし、字幕でよく分かったのが「聞く力」のおかげか「字幕を読んだ」おかげかは、はっきりしていない — <a href="https://www.cambridge.org/core/journals/language-teaching/article/how-do-second-language-learners-go-about-their-listening-when-they-view-captioned-videos-replication-studies-of-taylor-2005-winke-et-al-2013-and-rodgers-and-webb-2017/272FC1BF5977996A0806EB2FE3BD67F8" target="_blank" rel="noopener">Language Teaching の追試の論文</a></p>
+      <p class="ev">・映画は1分に約83語で、読むときの半分ほどしか言葉が入らない。聞くだけでなく読む量も要る — <a href="https://nflrc.hawaii.edu/rfl/item/303" target="_blank" rel="noopener">Nation (2014)</a></p>
+      <p class="ev">・単語は、見ずに思い出す練習をすると残りやすい。時間をおいたテストで、単語カードは73%、単語の一覧を見て覚えるのは48%だった — <a href="https://takumiuchihara.weebly.com/uploads/1/2/3/7/123756989/webb_yanagisawa___uchihara__2020__mlj_intentiona_vocab_learning.pdf" target="_blank" rel="noopener">Webb ほか (2020)</a></p>
+      <p class="ev">・英検1級の面接は、5つの話題から1つ選び、考える1分・話す2分（メモなし）。動画の下の「話す練習」で同じ時間で練習できます — <a href="https://www.eiken.or.jp/eiken/exam/grade_1/solutions.html" target="_blank" rel="noopener">英検 1級の試験内容</a></p></details>
+    <details class="set"><summary>このページについて</summary>
+      <p class="small">開き方: ${LOCAL ? "家の Wi-Fi（動画が一緒に動きます）" : EMBED ? "公開ページ（動画が一緒に動きます）" : "claude.ai（ページの中では動画を再生できないので、時間を押すと YouTube が開きます）"}</p>
+      <p class="small">単語帳の置き場所: ${where}。開き方ごとに別々です。</p>
+      <p class="small">TED の字幕: TED の英語字幕と、TED Translators の日本語訳（訳した人の名前は動画ごとに表示）。TED Talks は <a href="https://www.ted.com/about/our-organization/our-policies-terms/ted-talks-usage-policy" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a> で公開されています。</p>
+      ${EMBED ? `<p class="small">ポッドキャスト: 番組と回の一覧は Apple の検索、音声は番組の配信元からそのまま流しています。字幕は機械の聞き取り、訳は Claude なので、まちがいがあるかもしれません。</p>` : ""}
+      <p class="small">辞書: <a href="https://github.com/kujirahand/EJDict" target="_blank" rel="noopener">EJDict</a>（くじらはんど、CC0）。英語の勉強のための個人のページで、広告や収入はありません。</p></details>
+    <div class="tail"></div>
+  </div>`;
+}
+
+// ---- 話す練習（英検1級の面接と同じく、考える1分のあとに話す）。録音はこのページの中だけに置き、どこにも送らない ----
+// 同じ話を、時間を短くしてくり返す（4/3/2 のやり方）と、すらすら話せるようになる。直してもらうことを組み合わせると正確さも上がる
+const TALKS = {
+  sum: { label: "この動画を1分で要約", think: 60, talk: 60,
+    ask: "この話の言いたいことを1文で言い、それを支える点を2つ、英語で話す。",
+    hint: "The speaker's main point is that … First, … Second, … So …" },
+  op: { label: "この動画に意見を2分", think: 60, talk: 120,
+    ask: "話し手の考えに賛成か反対かを決め、理由を2つ挙げて英語で話す。",
+    hint: "I agree / disagree with the speaker that … I have two reasons. First, … Second, … For these reasons, …" },
+  topic: { label: "面接の話題から選ぶ（2分）", think: 60, talk: 120,
+    ask: "話題に対する自分の立場を決め、理由を2つ挙げて英語で話す（英検1級は、5つの話題から1つ選んで2分）。",
+    hint: "I believe that … There are two reasons. First, … Second, … In conclusion, …" },
+  qa: { label: "質問に答える", think: 0, talk: 60, ask: "面接官の質問に、英語ですぐ答える（考える時間なし）。", hint: "That's a good question. I think … because …" },
+};
+// 英検1級の面接に近い、社会の話題（Claude が作った練習用。本物の過去問ではない）
+const TOPICS = [
+  "Will artificial intelligence create more jobs than it destroys?",
+  "Should social media companies be responsible for false information on their sites?",
+  "Is space exploration worth its cost?",
+  "Should rich countries accept more refugees?",
+  "Can carbon taxes solve climate change?",
+  "Should university education be free for everyone?",
+  "Is it ethical to edit the genes of human embryos?",
+  "Should the use of nuclear power be expanded?",
+  "Do smartphones do more harm than good to young people?",
+  "Should a four-day work week become the norm?",
+  "Is globalization good for developing countries?",
+  "Should governments regulate unhealthy food more strictly?",
+  "Can online learning replace traditional schools?",
+  "Should endangered languages be protected with public money?",
+  "Is economic inequality a threat to democracy?",
+  "Should animal testing be banned?",
+  "Should Japan accept more foreign workers?",
+  "Is tourism more beneficial or harmful to local communities?",
+  "Should governments be allowed to control the internet?",
+  "Are international organizations like the United Nations still effective?",
+  "Should companies be required to have more women in leadership positions?",
+  "Is a universal basic income a good idea?",
+  "Should the voting age be lowered to 16?",
+  "Can individuals make a real difference in fighting climate change?",
+  "Should privacy be sacrificed for national security?",
+  "Is the aging of society a crisis or an opportunity?",
+  "Should museums return cultural treasures to their countries of origin?",
+  "Does advertising do more harm than good?",
+  "Should wealthy people pay much higher taxes?",
+  "Is it important for everyone to learn a second language?",
+];
+// 話した言葉を文字にする。公開ページはブラウザの音声認識、claude.ai は dictation（どちらも使えないときは録音だけ）
+const STT = { web: window.SpeechRecognition || window.webkitSpeechRecognition || null, dict: null, r: null };
+const sttOn = () => pref("stt") !== "off" && !!(STT.web || STT.dict);
+const T = { kind: null, phase: null, end: 0, start: 0, timer: null, stream: null, rec: null, chunks: [], url: null, mic: false,
+  topic: "", picks: [], text: "", interim: "", rounds: [], fb: "", q: "", asking: false, len: 0 };
+const wordsOf = s => (s.match(WRE) || []).length;
+function promptOf() { return T.kind === "topic" || T.kind === "qa" ? T.topic : `${S.video?.title || ""}（${S.video?.ja || ""}）`; }
+function renderTalk() {
+  const el = $("#talk"); if (!el) return;
+  el.hidden = !!S.video && !S.video.lines.length;  // 字幕がまだない回では出さない
+  const k = TALKS[T.kind], left = Math.max(0, Math.ceil((T.end - Date.now()) / 1000));
+  const stt = (STT.web || STT.dict) ? `<label class="small" style="margin-top:12px;display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" data-stt ${sttOn() ? "checked" : ""}>話した言葉を文字にする（${STT.dict ? "claude.ai の音声入力" : "ブラウザの音声認識。Chrome なら Google、Safari なら Apple に声が送られます"}）</label>` : "";
+  if (!T.phase) {
+    el.innerHTML = `<h2>話す練習</h2><p class="note">英検1級の面接は、考える1分（メモなし）のあとに2分のスピーチです。話したら、同じ話を時間を短くしてもう2回くり返すと、すらすら話せるようになります。</p>
+      <div class="opts">${(S.video ? ["sum", "op", "topic"] : ["topic"]).map(key => `<button data-talk="${key}">${S.video && isPod(S.video) ? TALKS[key].label.replace("この動画", "この回") : TALKS[key].label}</button>`).join("")}</div>${stt}`;
+  } else if (T.phase === "pick") {
+    el.innerHTML = `<h2>話題を1つ選ぶ</h2><p class="note">本番と同じく、5つから1つ。選ぶと考える1分が始まります。</p>
+      <ul class="picks">${T.picks.map((p, i) => `<li><button data-pick="${i}">${esc(p)}</button></li>`).join("")}</ul>
+      <div class="row"><button class="textbtn" data-talk="topic">ほかの5つ</button><button class="textbtn" data-talkstop>やめる</button></div>`;
+  } else if (T.phase === "think" || T.phase === "ready") {
+    el.innerHTML = `<h2>${T.phase === "think" ? "考える時間" : "考える時間は終わりです"}</h2>
+      ${T.phase === "think" ? `<p class="clock" id="talkClock">${mmss(left)}</p>` : `<p class="note">本番では、ここで話しはじめます。</p>`}
+      ${T.topic && T.kind !== "sum" && T.kind !== "op" ? `<p class="topic">${esc(T.topic)}</p>` : ""}<p class="ask">${esc(k.ask)}</p><p class="hint">${esc(k.hint)}</p>
+      <div class="row"><button class="primary" data-talknext>話しはじめる（${mmss(T.len)}）</button><button class="textbtn" data-talkstop>やめる</button></div>`;
+  } else if (T.phase === "talk") {
+    el.innerHTML = `<h2>話す${T.mic ? "（録音中）" : ""}</h2><p class="clock" id="talkClock">${mmss(left)}</p>
+      ${T.topic && T.kind !== "sum" && T.kind !== "op" ? `<p class="topic">${esc(T.topic)}</p>` : `<p class="ask">${esc(k.ask)}</p>`}
+      ${sttOn() ? `<p class="live" id="talkLive">${esc(T.text)} <span class="note">${esc(T.interim)}</span></p>` : ""}
+      <div class="row"><button class="primary" data-talknext>終わる</button><button class="textbtn" data-talkstop>やめる</button></div>`;
+  } else {
+    // 4/3/2 と同じ割合: 1回目の時間の 3/4 → 1/2（2分なら 1:30 → 1:00）
+    const n = T.rounds.length, last = T.rounds[n - 1] || {}, next = Math.max(30, Math.round(T.base * (n === 1 ? 0.75 : 0.5) / 15) * 15);
+    el.innerHTML = `<h2>聞き返す（${n}回目）</h2>
+      ${T.url ? `<audio controls src="${T.url}"></audio>` : `<p class="note">${T.mic ? "録音がありません。" : "このページではマイクの録音が使えないので、録音はありません。"}</p>`}
+      ${last.text ? `<p class="live">${esc(last.text)}</p>` : ""}
+      <table class="rounds"><tr><th></th><th>時間</th><th>語数</th><th>1分あたり</th></tr>${T.rounds.map((r, i) => `<tr><td>${i + 1}回目</td><td>${mmss(r.sec)}</td><td>${r.text ? wordsOf(r.text) : "—"}</td><td>${r.text && r.sec ? Math.round(wordsOf(r.text) / (r.sec / 60)) : "—"}</td></tr>`).join("")}</table>
+      <p class="small">${sttOn() ? "文字は音声認識の結果です。聞きまちがえられた所は、発音が通じにくかったかもしれません。" : "文字にすると、語数と1分あたりの語数が出ます。"}言いよどんだ所・日本語が浮かんだ所を、次の回で言い直してください。</p>
+      ${T.fb ? `<div class="fbbox"><h3>Claude から</h3><p class="fb">${esc(T.fb)}</p>${T.q ? `<div class="row">${S.tts ? `<button class="textbtn" data-sayq>質問を聞く</button>` : ""}<button class="primary" data-answer>質問に答える（1分）</button></div>` : ""}</div>` : ""}
+      <div class="row">${T.kind === "qa" ? "" : n < 3 ? `<button class="${T.fb ? "secondary" : "primary"}" data-again="${next}">同じ話を短く（${mmss(next)}）</button>` : `<button class="secondary" data-again="${T.len}">同じ時間でもう一度</button>`}
+        ${S.sample && last.text && !T.fb ? `<button class="secondary" data-askfb ${T.asking ? "disabled" : ""}>${T.asking ? "見ています…" : "Claude に見てもらう"}</button>` : ""}
+        ${!S.sample && last.text ? `<button class="textbtn" data-copytalk>文字をコピー</button>` : ""}
+        <button class="textbtn" data-talkstop>閉じる</button></div>`;
+  }
+}
+function showLive() {
+  const el = $("#talkLive");
+  if (el) el.innerHTML = `${esc(T.text)} <span class="note">${esc(T.interim)}</span>`;
+  else if (T.phase === "done") { const r = T.rounds[T.rounds.length - 1]; if (r) r.text = T.text; renderTalk(); }
+}
+function talkClock() {
+  const left = Math.max(0, Math.ceil((T.end - Date.now()) / 1000)), c = $("#talkClock");
+  if (c) c.textContent = mmss(left);
+  if (left > 0) return;
+  // 考える時間が終わったら、押してから話しはじめる（文字にする機能は、押したときにしか始められないため）
+  if (T.phase === "think") { clearInterval(T.timer); T.timer = null; T.phase = "ready"; renderTalk(); }
+  else if (T.phase === "talk") talkNext();
+}
+async function getMic() {
+  if (T.stream) return;
+  try { T.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); T.mic = true; } catch (e) { T.mic = false; }
+}
+function talkBegin(kind, len, think) {
+  if (player?.pauseVideo) player.pauseVideo();
+  T.kind = kind; T.len = len; T.fb = ""; T.q = T.kind === "qa" ? T.q : "";
+  if (think || !T.base) T.base = len;   // くり返しの元になる、1回目の時間
+  if (think) {
+    T.phase = "think"; T.end = Date.now() + think * 1000;
+    clearInterval(T.timer); T.timer = setInterval(talkClock, 250);
+    renderTalk();
+    $("#talk")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    getMic().then(() => { if (T.phase === "think") renderTalk(); });   // マイクは先に頼んでおく
+  } else { T.phase = "ready"; talkNext(); }
+}
+function sttStart() {
+  T.text = ""; T.interim = "";
+  if (!sttOn()) return;
+  if (STT.dict) { STT.dict.start().catch(() => {}); return; }   // 押した流れのまま呼ぶ（間に await をはさまない）
+  try {
+    const r = new STT.web(); r.lang = "en-US"; r.continuous = true; r.interimResults = true;
+    r.onresult = e => {
+      let inter = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const x = e.results[i];
+        if (x.isFinal) T.text = (T.text + " " + x[0].transcript).trim(); else inter += x[0].transcript;
+      }
+      T.interim = inter; showLive();
+    };
+    r.onend = () => { if (T.phase === "talk" && STT.r === r) { try { r.start(); } catch (e) {} } };  // 黙ると止まるので、話している間はつなぎ直す
+    r.onerror = () => {};
+    r.start(); STT.r = r;
+  } catch (e) { STT.r = null; }
+}
+function sttStop() {
+  if (STT.dict) { STT.dict.stop().catch(() => {}); return; }
+  const r = STT.r; STT.r = null;
+  if (r) { try { r.stop(); } catch (e) {} }
+}
+function talkNext() {
+  if (T.phase === "think" || T.phase === "ready") {
+    clearInterval(T.timer);
+    T.phase = "talk"; T.start = Date.now(); T.end = T.start + T.len * 1000;
+    sttStart();
+    if (T.stream && window.MediaRecorder) {
+      try {
+        T.rec = new MediaRecorder(T.stream); T.chunks = [];
+        T.rec.ondataavailable = e => { if (e.data.size) T.chunks.push(e.data); };
+        T.rec.onstop = () => {
+          if (T.url) URL.revokeObjectURL(T.url);
+          T.url = T.chunks.length ? URL.createObjectURL(new Blob(T.chunks, { type: T.rec.mimeType || "audio/webm" })) : null;
+          renderTalk();
+        };
+        T.rec.start();
+      } catch (e) { T.rec = null; }
+    }
+    T.timer = setInterval(talkClock, 250);
+    renderTalk();
+  } else if (T.phase === "talk") {
+    clearInterval(T.timer); T.timer = null; T.phase = "done";
+    sttStop();
+    T.rounds.push({ kind: T.kind, sec: Math.min(T.len, Math.round((Date.now() - T.start) / 1000)), text: (T.text + " " + T.interim).trim() });
+    T.text = T.rounds[T.rounds.length - 1].text; T.interim = "";
+    addListen("sp", 1); saveListen();
+    if (T.rec && T.rec.state !== "inactive") T.rec.stop(); else renderTalk();   // 録音の後片づけは onstop で
+  }
+}
+function talkReset() {
+  clearInterval(T.timer); T.timer = null; sttStop();
+  try { if (T.rec && T.rec.state !== "inactive") { T.rec.onstop = null; T.rec.stop(); } } catch (e) {}
+  T.stream?.getTracks().forEach(tr => tr.stop());
+  if (T.url) URL.revokeObjectURL(T.url);
+  Object.assign(T, { kind: null, phase: null, end: 0, start: 0, stream: null, rec: null, chunks: [], url: null, mic: false, topic: "", picks: [], text: "", interim: "", rounds: [], fb: "", q: "", asking: false, len: 0, base: 0 });
+}
+// claude.ai 版だけ: Claude が英検の面接官のように見て、質問を1つ出す（利用枠を使う。追加のお金はかからない）
+async function askFeedback() {
+  const r = T.rounds[T.rounds.length - 1]; if (!S.sample || !r?.text) return;
+  T.asking = true; renderTalk();
+  const w = wordsOf(r.text), prompt = "あなたは英検1級の面接の練習相手をする英語の先生です。高校1年生が英語で話した内容を、音声認識で文字にしたものを見てください。文字にするときの聞きまちがいがあるかもしれません。聞きまちがいらしい所があれば「発音が通じにくかったかも」として1つ挙げてください。\n" +
+    `課題: ${TALKS[r.kind].ask}\n話題: ${promptOf()}\n${r.sec}秒で${w}語話した（1分あたり${r.sec ? Math.round(w / (r.sec / 60)) : 0}語）。\n` +
+    "日本語で、前置きなしに、次の4つだけを書く:\n1. 内容・語い・文法の観点ごとに ◎○△ と、理由を1行\n2. 直すとよい所を多くても3つ（言った英語 → よりよい英語、理由を短く）。大事な順に\n3. 同じ内容をもっと自然に言う見本（同じくらいの長さの英語）\n4. 最後の行に、面接官がしそうな英語の質問を1つ。「Q: 」で始める\n\n話した内容:\n\"\"\"\n" + r.text + "\n\"\"\"";
+  try {
+    const res = await S.sample(prompt, { modelTier: "default", onText: x => { T.fb = x.text; const el = $(".fb"); if (el) el.textContent = x.text; else renderTalk(); } });
+    T.fb = (res?.text || "").trim();
+    const m = T.fb.match(/Q:\s*(.+)\s*$/m); T.q = m ? m[1].trim() : "";
+    if (Store.db) Store.db.collection("talks").doc(new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14)).set({ kind: r.kind, topic: promptOf(), text: r.text, sec: r.sec, words: w, fb: T.fb, at: new Date().toISOString() }).catch(() => {});
+  } catch (e) { T.fb = `見てもらえませんでした（${e?.code || "エラー"}）。少し待ってからもう一度押してください。`; }
+  T.asking = false; renderTalk();
+}
+
+// ---- 再生（家の Wi-Fi か GitHub Pages のときだけ） ----
+let player = null, timer = null, ytReady = null;
+const playing = () => player?.getPlayerState?.() === 1;
+function loadYT() {
+  if (!ytReady) ytReady = new Promise(res => {
+    window.onYouTubeIframeAPIReady = res;
+    const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.append(s);
+  });
+  return ytReady;
+}
+// TED のサイトから取った字幕の動画は、TED の配信（HLS）を <video> で流す。YouTube の player と同じ呼び方ができるようにしておく
+let hlsLib = null;
+function loadHls() {
+  return hlsLib ||= new Promise((ok, ng) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"; sc.onload = ok; sc.onerror = () => { hlsLib = null; ng(); }; document.head.append(sc); });
+}
+// 音声だけの入り口: TED の配信の目次（manifest）にある TYPE=AUDIO の「medium」（なければ最初の1つ）
+async function audioSrc(v) {
+  try {
+    const txt = await (await fetch(v.hls)).text();
+    const rows = txt.split(/\r?\n/).filter(l => l.startsWith("#EXT-X-MEDIA:TYPE=AUDIO"));
+    const row = rows.find(l => /NAME="medium"/.test(l)) || rows[0];
+    const uri = row && row.match(/URI="([^"]+)"/)?.[1];
+    return uri ? new URL(uri, v.hls).href : null;
+  } catch (e) { return null; }
+}
+// 画面を消したときの表示と操作（iPhone のロック画面・イヤホンのボタンなど）
+function lockScreen(v) {
+  if (!("mediaSession" in navigator)) return;
+  const ms = navigator.mediaSession, set = (k, f) => { try { ms.setActionHandler(k, f); } catch (e) {} };
+  try { ms.metadata = new MediaMetadata({ title: v.ja, artist: isPod(v) ? v.show : v.title, album: "英語の動画帳", artwork: [{ src: isPod(v) ? v.art : `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg` }] }); } catch (e) {}
+  const has = v.lines.length;
+  set("previoustrack", has ? () => seekLine(-1) : null); set("nexttrack", has ? () => seekLine(1) : null);
+  set("seekbackward", has ? null : () => skip(-15)); set("seekforward", has ? null : () => skip(15));
+}
+// <audio>・<video> で流す（ポッドキャストの音声・TED の配信）
+function wire(el) {
+  el.playsInline = true; el.preload = "metadata";
+  el.addEventListener("timeupdate", () => { if (document.hidden) tick(); });  // 画面を消している間も数える
+  el.addEventListener("playing", () => { S.played = true; S.next = null; });
+  for (const ev of ["playing", "pause", "ended"]) el.addEventListener(ev, renderCtrl);
+  el.addEventListener("ended", onEnd);
+  el.addEventListener("focus", () => { if (!tabbed) el.blur(); });  // 映像を押したあとの空白が、映像の部品とこちらで二重に働いて止まらなかった
+  return el;
+}
+// 音声は1つの <audio> を使い回す（iPhone は、一度押して流した部品なら、画面を消していても次の回を流せる）
+const AU = EMBED && wire(new Audio());
+async function mediaPlayer(v, at, go) {
+  const seq = S.seq, aud = !!(v.audio || S.audio), el = aud ? AU : wire(document.createElement("video"));
+  if (!aud) { el.poster = `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`; S.el = el; dock(); }
+  el.onloadedmetadata = () => { if (at) el.currentTime = at; };
+  if (go && !v.audio) el.play().catch(() => {});  // 用意ができる前に、押した流れのうちに呼んでおく（iPhone は、押してから間があくと自動で流せない）
+  const src = v.audio?.replace(/^http:/, "https:") || (aud && await audioSrc(v)) || v.hls;
+  let hls = null;
+  // hls.js を先に使う（Edge は「流せる」と答えるのに流せなかった）。使えないとき（古い iPhone など）はそのまま流す
+  if (!v.audio) await loadHls().catch(() => {});
+  if (seq !== S.seq) return null;   // 用意している間に、別のものを開いた
+  if (!v.audio && window.Hls?.isSupported()) { hls = new Hls(); hls.loadSource(src); hls.attachMedia(el); }
+  else el.src = src;
+  const speed = r => { el.defaultPlaybackRate = el.playbackRate = r; };
+  speed(S.rate);
+  el.onerror = () => { if (v.audio && el.getAttribute("src")) toast("音声を読みこめませんでした。通信を確かめてください"); };
+  if (go) el.play().catch(() => {});
+  return {
+    getCurrentTime: () => el.currentTime, getDuration: () => (isFinite(el.duration) ? el.duration : 0), seekTo: t => { el.currentTime = t; },
+    playVideo: () => { el.play().catch(() => {}); }, pauseVideo: () => el.pause(),
+    getPlayerState: () => (el.ended ? 0 : el.paused ? 2 : 1), setPlaybackRate: speed, getPlaybackRate: () => el.playbackRate,
+    destroy: () => { hls?.destroy(); el.pause(); el.onerror = el.onloadedmetadata = null; el.removeAttribute("src"); el.load(); },
+  };
+}
+// go: 用意ができたら流す（一覧で押したら、そのまま流れるように）
+async function startPlayer(v, at = 0, go) {
+  const seq = ++S.seq;
+  Object.assign(S, { now: v, next: null, played: false, cur: -1, held: -1, once: false, sought: null, jump: null, endedNoted: false, adShift: false,
+    // 続きの位置へ動くまで見た記録を書かない（iPhone などで最初の一回の移動がきかず、0秒で上書きされて続きが消えていた）
+    pendingAt: at > 0 ? { t: at, tries: 0, last: 0 } : null });
+  renderCtrl(); drawBar(at, v.dur);
+  if (media(v)) {
+    const p = await mediaPlayer(v, at, go);
+    if (!p) return;
+    player = p; lockScreen(S.now);
+  } else {
+    await loadYT();
+    if (seq !== S.seq) return;
+    player = new YT.Player("yt", { videoId: v.id, playerVars: { autoplay: go ? 1 : 0, playsinline: 1, rel: 0, cc_load_policy: 0, origin: location.origin, start: Math.floor(at) },
+      events: { onReady: () => player?.setPlaybackRate(S.rate), onPlaybackRateChange: renderCtrl, onError: () => toast("この動画は、ほかのページでは流せないようです"),
+        onStateChange: e => { if (e.data === 1) { S.played = true; S.next = null; } renderCtrl(); if (e.data === 0) onEnd(); } } });
+  }
+  clearInterval(timer); timer = setInterval(tick, 100); renderCtrl();
+}
+function stopPlayer() {
+  saveProg(); clearInterval(timer); timer = null; lastTickAt = 0; S.dragging = false; S.seq++;
+  try { player?.destroy(); } catch (e) {}
+  if (AU) AU.pause();
+  S.el?.remove(); player = S.el = S.now = S.next = null;
+}
+// 最後まで流れたら「つぎ」を出す。画面を消して音声を聞いているときは、そのまま次を流す
+function onEnd() {
+  const v = S.now; if (!v) return;
+  const here = S.video?.id === v.id, stop = S.sleep?.k === "end", n = stop ? null : nextOf(v), auto = n && document.hidden && !S.el;
+  tick(); if (stop) S.sleep = null;
+  if (auto && here) { S.next = n; return openItem(n); }   // S.next があると、見終わったほうは「もどる」に積まれない
+  if (!here) stopPlayer();
+  if (auto) startPlayer(n, resumeAt(n), true); else S.next = n;
+  bars();
+}
+// 流している映像を、今の画面の置き場所（大きな画面か、下の小さなプレーヤー）へ移す。<video> は、同じ処理の中で移せば止まらない
+function dock() {
+  const el = S.el; if (!el) return;
+  const big = S.video?.id === S.now?.id && $("#yt"), to = big || $("#mini .pic");
+  if (to && el.parentNode !== to) to.replaceChildren(el);
+  el.controls = !!big && !S.wide;
+}
+// 下の帯: 流しているものの画面なら再生の操作、ほかの画面なら小さなプレーヤー、見終わったら「つぎ」
+function bars() {
+  const el = $("#mini"), here = !!S.now && S.video?.id === S.now.id, v = S.next || (here ? null : S.now), k = v ? (S.next ? "n" : "") + v.id : "";
+  $("#ctrl").hidden = !here; el.hidden = !v; dock();
+  if (el.dataset.k !== k) {
+    el.dataset.k = k;
+    el.innerHTML = v ? `<button class="go" data-mini><span class="pic${isPod(v) ? " sq" : ""}"><img src="${isPod(v) ? art(v.art, 150) : `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}" alt=""></span><span class="tx"><b>${esc(v.ja)}</b><small>${esc((S.next ? "つぎ・" : "") + (isPod(v) ? v.show : S.next ? mmss(v.dur) : v.title))}</small></span></button>
+      <button class="ico" data-miniplay></button><button class="ico" data-minix aria-label="閉じる">${I.x}</button><i></i>` : "";
+    dock();
+  }
+  lift();
+  const b = $("[data-miniplay]", el), on = !S.next && playing();
+  if (b) { b.innerHTML = `<svg viewBox="0 0 24 24">${on ? IC.pause : IC.play}</svg>`; b.setAttribute("aria-label", on ? "止める" : "再生"); }
+}
+// 横向きのスマホと全画面では、映像を大きくして今の文だけを重ねる
+const LAND = matchMedia("(orientation: landscape) and (max-height: 500px)");
+function theater() {
+  const on = !!(EMBED && S.video && !isPod(S.video) && (LAND.matches || document.fullscreenElement));
+  if (on === S.wide) return;
+  S.wide = on; document.body.classList.toggle("theater", on); dock(); refit();
+}
+// 形が変わっても（横にした・全画面・窓の幅）、今の文を見える所に置いたままにする
+function refit() { if (S.video && !S.away) { S.jump = "auto"; showNow(); } }
+LAND.addEventListener("change", theater); document.addEventListener("fullscreenchange", theater);
+let W0 = innerWidth; addEventListener("resize", () => { if (innerWidth !== W0) { W0 = innerWidth; theater(); refit(); } });
+
+// 今の位置。動かした直後の YouTube はしばらく前の時刻を返すので、動かした先の時刻を使う
+function pos() { const t = player?.getCurrentTime?.() || 0, k = S.sought; return k && Date.now() - k.at < 1500 && Math.abs(t - k.t) > 2 ? k.t : t; }
+const lineAt = (v, t) => v.lines.findIndex((l, k, L) => t + 0.02 >= l.s && (k === L.length - 1 || t + 0.02 < L[k + 1].s));
+const lineEnd = (v, i) => Math.min(v.lines[i].e, v.lines[i + 1]?.s ?? Infinity);   // 終わりの時刻が次の文と重なっている字幕もあるので
+let userAt = 0, autoAt = 0;   // 手で字幕を動かした時刻・こちらで動かした時刻
+function tick() {
+  const v = S.now; if (!v || !player?.getCurrentTime) return;
+  const here = S.video?.id === v.id, raw = pos(), sh = shiftOf(v.id), t = raw - sh, L = v.lines, dur = player.getDuration?.() || 0;
+  const state = player.getPlayerState?.(), on = state === 1, now = Date.now();
+  if (dur && !v.dur) v.dur = Math.round(dur);  // 追加したばかりの YouTube は、流すまで長さが分からない
+  if (here) drawBar(raw, dur || v.dur); else { const i = $("#mini i"); if (i) i.style.width = Math.min(100, raw / (dur || v.dur || 1) * 100) + "%"; }
+  if (S.sleep?.at && now >= S.sleep.at) { S.sleep = null; player.pauseVideo(); return toast("おやすみタイマーで止めました"); }
+  // 文字にしたときと音声の長さがちがう＝間の広告が入れかわった。合わせたときの長さと同じなら、もう聞かない
+  if (dur && isPod(v) && L.length && !S.adShift && Math.abs(dur - (+pref("shiftdur-" + v.id) || v.dur)) > 1.5) { S.adShift = true; if (here) renderSync(); }
+  const pa = S.pendingAt;
+  if (pa) {
+    if (raw >= pa.t - 3) S.pendingAt = null;
+    else if (on && now - pa.last > 1000) {
+      if (pa.tries >= 4) S.pendingAt = null;  // 何度動かしてもだめなら、あきらめて今の位置から記録する
+      else { player.seekTo(pa.t, true); pa.tries++; pa.last = now; }
+    }
+  }
+  // 前に見たときから、どれだけ流れたか。時計と音声の進みの小さいほうを数える（止めている間や、飛ばした分は数えない）
+  const wall = lastTickAt ? (now - lastTickAt) / 1000 : 0, gone = (raw - lastRaw) / rateNow(), run = wall && gone > 0 && gone < wall + 3, from = run ? lastRaw : raw;
+  const ended = state === 0 && !S.endedNoted;
+  if ((on || run || ended) && !S.pendingAt && v.dur) {
+    if (ended) S.endedNoted = true;
+    noteProgress(v, raw, t, state === 0, from);
+    if (run) addListen("s", Math.min(wall, gone));
+  }
+  if (!on) lastTickAt = 0; else if (raw !== lastRaw || !lastTickAt) lastTickAt = now;  // 位置の知らせが間引かれても、進んだときにまとめて数える
+  lastRaw = raw;
+  if (lgDirty && now - progSavedAt > 5000) saveProg();
+  if (S.cur >= 0 && on && S.held !== S.cur && t >= lineEnd(v, S.cur) - 0.05) {   // 今の文の終わりまで来た
+    if (S.repeat && !S.once) return jump(L[S.cur].s + sh);
+    if (S.once || S.step && here && !S.syncing && !document.hidden) {
+      const once = S.once; S.held = S.cur; S.heldAt = now; S.once = false; player.pauseVideo();
+      if (!once && !S.told) { S.told = true; toast("1文ごとに止めています", "やめる", () => setStep(false)); }
+      return;
+    }
+  }
+  if (S.cur >= 0 && S.held === S.cur && (!on || now - S.heldAt < 600)) return;   // 止めた文の色は、また流しはじめるまで動かさない（YouTube は止まるまで少し間がある）
+  const i = lineAt(v, t);
+  if (i >= 0 && i !== S.cur) {
+    // 続けて流れていたなら、見ていない間に過ぎた文の語数も足す
+    if (on || run) for (let k = run && S.cur >= 0 && S.cur < i ? S.cur + 1 : i; k <= i; k++) addListen("w", (L[k].en.match(WRE) || []).length);
+    S.cur = i; if (here) showNow(on);
+  }
+}
+// 今の文に色をつけて、見える所へ動かす。手で別の所を見ている間と、ずれを合わせている間は動かさない（文を選べなくなるので）
+function showNow(on) {
+  const li = $(`.ln[data-i="${S.cur}"]`), how = S.jump; if (!li) return;
+  $(".ln.now")?.classList.remove("now"); li.classList.add("now"); S.jump = null;
+  if (S.wide || S.syncing || S.away || !how && (!on || Date.now() - userAt < 2500)) return;
+  const main = $("#main"), pl = innerWidth < 900 && $(".player"), h = pl ? pl.offsetHeight : 0;
+  const top = main.scrollTop + li.getBoundingClientRect().top - main.getBoundingClientRect().top;
+  autoAt = Date.now(); main.scrollTo({ top: top - h - (main.clientHeight - h) * 0.18, behavior: how || calm() });
+}
+// 手で字幕を動かして今の文が見えなくなったら、追いかけるのをやめて「今の文へ」を出す（前は、4秒たつと引きもどしていた）
+function drawHere() {
+  const li = $(".ln.now"), el = $("#here"), m = $("#main").getBoundingClientRect(), r = li?.getBoundingClientRect(); if (!r || !el || S.wide) return;
+  const top = m.top + (innerWidth < 900 && $(".player")?.offsetHeight || 0);
+  S.away = r.bottom < top + 12 || r.top > m.bottom - 12; el.hidden = !S.away || !!T.phase;
+}
+// 流す所を動かす（t は音声の時刻）。play: 動かしたあと流す
+function jump(t) { S.sought = { t, at: Date.now() }; player?.seekTo(t, true); }
+function seekTo(t, play = true) {
+  Object.assign(S, { pendingAt: null, cur: -1, held: -1, once: false, away: false, jump: calm() });
+  const h = $("#here"); if (h) h.hidden = true;
+  jump(Math.max(0, t)); if (play) player?.playVideo(); tick();
+}
+function seekLine(d) {
+  const v = S.now, L = v?.lines; if (!L?.length) return;
+  const sh = shiftOf(v.id), t = pos() - sh, i = S.cur >= 0 ? S.cur : Math.max(0, lineAt(v, t));
+  // 文の途中で「前の文」を押したら、まずその文の頭へ。頭の近くなら1つ前の文へ
+  seekTo(L[d < 0 && t - L[i].s > 1.2 ? i : Math.min(L.length - 1, Math.max(0, i + d))].s + sh);
+}
+function skip(d) { seekTo(pos() + d, false); }
+function setStep(on) {
+  const held = S.held >= 0 && S.held === S.cur && !playing();
+  S.step = on; pref("step", on ? "1" : ""); S.held = -1; S.told = true;
+  if (!on && held) player?.playVideo();   // 止まっていたら、続きから
+}
+// 再生の操作（下のボタンとパソコンのキーで同じもの）
+function act(k) {
+  const L = S.now?.lines.length;
+  if (k === "play") playing() ? player.pauseVideo() : player?.playVideo();
+  if (k === "prev") L ? seekLine(-1) : skip(-15);
+  if (k === "next") L ? seekLine(1) : skip(15);
+  if (k === "back") skip(-15);
+  if (k === "fwd") skip(15);
+  if (k === "rep") { S.repeat = !S.repeat; renderCtrl(); }
+  if (k === "rate") openRate();
+  if (k === "step") { setStep(!S.step); if (S.sheet === "more") openMore(true); else toast(S.step ? "1文ごとに止めます" : "続けて流します"); }
+  if (k === "full" && S.video && !isPod(S.video) && document.fullscreenEnabled) document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+}
+const IC = {
+  prev: '<path d="M6 5v14M19 5l-9 7 9 7z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',
+  next: '<path d="M18 5v14M5 5l9 7-9 7z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',
+  play: '<path d="M8 5l12 7-12 7z" fill="currentColor"/>',
+  pause: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/>',
+  rep: '<path d="M4 12a6 6 0 0 1 6-6h8m0 0-3-3m3 3-3 3M20 12a6 6 0 0 1-6 6H6m0 0 3 3m-3-3 3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  b15: '<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="12" y="15.2" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor">15</text>',
+  f15: '<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="12" y="15.2" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor">15</text>',
+};
+function drawBar(t, dur) {
+  const b = $("#bar"); if (!b || S.dragging) return;
+  b.max = Math.max(1, Math.round(dur || 0)); b.value = t; b.style.setProperty("--p", (dur ? Math.min(100, t / dur * 100) : 0) + "%");
+  $("#barT").textContent = mmss(t); $("#barD").textContent = dur ? mmss(dur) : "";
+}
+function renderCtrl() {
+  const v = S.now, el = $("#ctrl");
+  if (EMBED && v && S.video?.id === v.id) {
+    const on = playing(), r = rateNow(), kind = has(v) ? "文" : "15秒", svg = x => `<svg viewBox="0 0 24 24" aria-hidden="true">${x}</svg>`;
+    if (el.dataset.k !== kind) {  // ボタンは変わったときだけ作る。いつも作り直すと、押している最中に入れかわって、押したことにならない
+      el.dataset.k = kind;
+      const b = (k, icon, label, tip) => `<button data-c="${k}" aria-label="${tip}" title="${tip}">${svg(icon)}<span>${label}</span></button>`;
+      el.innerHTML = `<div class="barrow"><span id="barT">0:00</span><input type="range" id="bar" min="0" max="1" step="1" value="0" aria-label="再生の位置"><span id="barD"></span></div>
+        <div class="btns">${has(v) ? b("rep", IC.rep, "くり返し", "今の文をくり返す（R）") + b("prev", IC.prev, "前の文", "前の文（←）") : `<button disabled aria-hidden="true"></button>` + b("back", IC.b15, "もどる", "15秒もどる（←）")}<button data-c="play" class="play"></button>${has(v) ? b("next", IC.next, "次の文", "次の文（→）") : b("fwd", IC.f15, "すすむ", "15秒すすむ（→）")}${b("rate", "", "速さ", "速さ")}</div>`;
+    }
+    const play = $(".play", el), tip = on ? "止める" : "再生";
+    play.innerHTML = svg(on ? IC.pause : IC.play); play.setAttribute("aria-label", tip); play.title = tip + "（空白）";
+    $("[data-c=rep]", el)?.setAttribute("aria-pressed", S.repeat);
+    $("[data-c=rate] svg", el).innerHTML = `<text x="12" y="16.5" text-anchor="middle" font-size="${String(r).length > 3 ? 9.5 : 11}" font-weight="700" fill="currentColor" font-family="system-ui">${r}x</text>`;
+  }
+  bars();
+}
+
+// ---- 押したとき ----
+document.addEventListener("submit", async e => {
+  const id = e.target.id; if (!["keyF", "addF", "ghF"].includes(id)) return;
+  e.preventDefault();
+  if (id === "addF") { document.activeElement?.blur(); return search($("#addQ").value); }
+  if (id === "ghF") {
+    const k = $("#ghI").value.trim(); pref("gh", k); $("#ghMsg").textContent = "確かめています…";
+    try { await inbox("issues?per_page=1"); } catch (err) { localStorage.removeItem("douga-gh"); $("#ghMsg").textContent = "つながりませんでした。トークンと、選んだリポジトリを確かめてください。"; return; }
+    redraw(); toast("つなぎました");
+    if (addKey) send({ kind: "link", id: "link", st: "wait", msg: "", box: await seal(addKey, k) }, "ほかの端末もつなぐ");
+    return;
+  }
+  $("#keyMsg").textContent = "確かめています…";
+  const ok = await unlock($("#keyI").value.trim());
+  if (ok) { await loadAdded().catch(() => {}); redraw(); toast("開きました"); } else $("#keyMsg").textContent = "合言葉がちがうようです。";
+});
+document.addEventListener("paste", e => { if (e.target.id === "addQ") setTimeout(() => search(e.target.value)); });
+document.addEventListener("input", e => { const top = S.stack.at(-1); if (e.target.id === "addQ" && top) { top.seq = (top.seq || 0) + 1; Object.assign(top, { q: e.target.value, busy: false, item: null, shows: null, msg: "" }); showFound(top); } });
+document.addEventListener("input", e => { if (e.target.id === "bar") { S.dragging = true; $("#barT").textContent = mmss(e.target.value); e.target.style.setProperty("--p", e.target.value / e.target.max * 100 + "%"); } });
+document.addEventListener("change", e => { if (e.target.id === "bar") { S.dragging = false; seekTo(+e.target.value, false); } });
+document.addEventListener("click", e => {
+  const t = e.target;
+  // 単語の板は後ろを暗くしていないので、外を押したら閉じる。別の単語なら入れかえ、ボタンなら閉じてからその働きもする
+  if (S.sheet === "word" && !t.closest("#sheet, #toast, .lines .w")) { closeSheet(!!t.closest('[data-c="play"]')); if (!t.closest("button, a, input, summary")) return; }
+  const tab = t.closest(".tabs button"); if (tab) return setTab(tab.dataset.tab);
+  if (t.closest("[data-back]")) return document.fullscreenElement ? document.exitFullscreen() : goBack();
+  if (t.closest("[data-mini]")) return openItem(S.next || S.now);
+  if (t.closest("[data-miniplay]")) return S.next ? openItem(S.next) : act("play");
+  if (t.closest("[data-minix]")) { if (S.next && S.now) S.next = null; else stopPlayer(); bars(); return drawShelves(); }
+  if (t.closest("[data-playthis]")) { stopPlayer(); startPlayer(S.video, resumeAt(S.video), true); return renderWatch(); }
+  if (t.closest("[data-here]")) { S.away = false; $("#here").hidden = true; S.jump = calm(); return showNow(); }
+  const lt = t.closest("[data-later]");
+  if (lt) {
+    const id = lt.dataset.later, on = !LATER.includes(id), v = S.videos.find(x => x.id === id); setLater(id, on);
+    document.querySelectorAll(`[data-later="${id}"]`).forEach(b => b.setAttribute("aria-pressed", on));
+    drawShelves(); return toast(on ? `「${LATERS(v)}」に入れました` : `「${LATERS(v)}」から外しました`);
+  }
+  if (t.closest("[data-closesheet]")) return closeSheet();
+  if (t.closest("[data-add]")) return openAdd();
+  if (t.closest("[data-filter]")) return openFilter();
+  if (t.closest("[data-more]")) return openMore();
+  if (t.closest("[data-chart]")) { S.chart = !S.chart; return redraw(); }
+  const sh = t.closest("[data-show]"); if (sh) return openShow(sh.dataset.show);
+  const kp = t.closest("[data-keep]");
+  if (kp) {
+    const id = kp.dataset.keep, on = (S.shows || []).some(s => s.id === id), { sh: s } = EPS[id] || {};
+    if (!on && !s) return;
+    S.shows = on ? S.shows.filter(x => x.id !== id) : [s, ...(S.shows || [])]; S.news = null; saveShows(); return redraw();
+  }
+  const ep = t.closest("[data-ep]"); if (ep) { const v = (EPS[S.stack.at(-1)?.id]?.eps || S.news).find(x => x.id === ep.dataset.ep); return v && openItem(full(v)); }
+  const pt = t.closest("[data-pod]"); if (pt) { const k = pt.dataset.pod; S.podNew = k === "new"; if (k === "us" || k === "other") { S.acc = k; pref("acc", k); } return redraw(); }
+  const au = t.closest("[data-auto]"); if (au) return setAuto(au.dataset.auto);
+  if (t.closest("[data-openfound]")) return openItem(full(S.stack.at(-1).item));
+  const as = t.closest("[data-asked]"); if (as) return openItem(full(waiting().find(a => a.id === as.dataset.asked)));
+  if (t.closest("[data-paste]")) { navigator.clipboard.readText().then(x => { $("#addQ").value = x.trim(); search(x); }, () => toast("貼り付けられませんでした。欄を長押しして貼ってください")); return; }
+  const aa = t.closest("[data-askacc]"); if (aa) { S.askAcc = aa.dataset.askacc; aa.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === aa)); return; }
+  if (t.closest("[data-ask]")) return ask(S.video || S.stack.at(-1).item);
+  const ua = t.closest("[data-unask]"); if (ua) { ASKED = ASKED.filter(a => a.id !== ua.dataset.unask); saveAsked(); drawAsk(); return watchAsked(); }
+  if (t.closest("[data-copyadd]")) { navigator.clipboard.writeText(location.origin + location.pathname + "#add=").then(() => toast("コピーしました"), () => toast("コピーできませんでした")); return; }
+  if (t.closest("[data-unlink]")) { pref("gh", ""); return redraw(); }
+  // ずれを合わせている間は、文のどこを押しても（単語の上でも）「いまここ」とみなす
+  const sl = S.syncing && t.closest(".lines .ln");
+  if (sl) {
+    const v = S.video, n = Math.round(((player?.getCurrentTime?.() || 0) - v.lines[+sl.dataset.i].s) * 10) / 10;
+    pref("shift-" + v.id, n); pref("shiftdur-" + v.id, player?.getDuration?.() || ""); S.syncing = S.adShift = false; S.cur = -1;
+    renderSync(); return toast(`合わせました（${shiftLabel(n)}）`);
+  }
+  const sc = t.closest("[data-sync]"); if (sc) { S.syncing = sc.dataset.sync === "1"; closeSheet(); if (S.syncing) player?.playVideo(); return renderSync(); }
+  const ln = t.closest("[data-line]");
+  if (ln) { const v = S.video, i = +ln.dataset.line, sh = shiftOf(v.id); seekTo(v.lines[i].s + sh); S.once = true; return; }
+  const rt = t.closest("[data-rate]"); if (rt) { S.rate = +rt.dataset.rate; pref("rate", S.rate); player?.setPlaybackRate(S.rate); closeSheet(); return renderCtrl(); }
+  const sz = t.closest("[data-fs]"); if (sz) { pref("fs", sz.dataset.fs); setSize(sz.dataset.fs); return again(); }
+  const sp = t.closest("[data-sleep]"); if (sp) { const k = sp.dataset.sleep; S.sleep = k ? { k, at: +k ? Date.now() + k * 6e4 : 0 } : null; return openMore(true); }
+  if (t.closest("[data-keys]")) return openKeys();
+  const chip = t.closest("[data-topic]"); if (chip) { S.topic = chip.dataset.topic; return redraw(); }
+  const wf = t.closest("[data-watch]"); if (wf) { S.watch = wf.dataset.watch; pref("watch", S.watch); return again(); }
+  const af = t.closest("[data-acc]"); if (af) { S.acc = af.dataset.acc; pref("acc", S.acc); return redraw(); }
+  const of = t.closest("[data-order]"); if (of) { S.order = of.dataset.order; pref("order", S.order); return again(); }
+  const mk = t.closest("[data-mark]"); if (mk) { closeSheet(); return setDone(S.video, mk.dataset.mark === "1"); }
+  const vrow = t.closest("[data-vid]"); if (vrow) return openItem(S.videos.find(v => v.id === vrow.dataset.vid));
+  const w = t.closest(".lines .w"); if (w) return openSheet(w);
+  // 字幕の行は、訳や空いている所を押すと、その文から流す
+  const li = EMBED && !t.closest("button, a") && t.closest(".lines .ln"); if (li) return String(getSelection()) || seekTo(S.video.lines[+li.dataset.i].s + shiftOf(S.video.id));
+  if (t.tagName === "VIDEO" && !t.controls) return act("play");
+  const sy = t.closest("[data-say]"); if (sy) return say(sy.dataset.say);
+  const go = t.closest("[data-goto]"); if (go) return openScene(go.dataset.goto, +go.dataset.t);
+  const seek = t.closest("[data-seek]"); if (seek) return seekTo(+seek.dataset.seek + shiftOf(S.video.id));
+  // 今の位置から、音声だけ ↔ 映像つき を切りかえる
+  if (t.closest("[data-audio]")) { const now = pos(); S.audio = !S.audio; pref("audio", S.audio ? "1" : "0"); return openItem(S.video, now - 1); }
+  const sb = t.closest("[data-shift]"); if (sb) { const id = S.video.id, n = Math.round((shiftOf(id) + +sb.dataset.shift) * 10) / 10; pref("shift-" + id, n); S.cur = -1; $("#shiftv").textContent = shiftLabel(n); return; }
+  const sj = t.closest("[data-showjp]"); if (sj) { sj.previousElementSibling.hidden = false; sj.remove(); return; }
+  const se = t.closest("[data-showen]"); if (se) { se.previousElementSibling.hidden = false; se.remove(); return; }
+  const tg = t.closest("[data-tab-go]"); if (tg) return setTab(tg.dataset.tabGo);
+  const tk = t.closest("[data-talk]");
+  if (tk) {
+    const k = tk.dataset.talk; talkReset();
+    if (k === "topic") { T.kind = "topic"; T.picks = [...TOPICS].sort(() => Math.random() - 0.5).slice(0, 5); T.phase = "pick"; return renderTalk(); }
+    return talkBegin(k, TALKS[k].talk, TALKS[k].think);
+  }
+  const pk = t.closest("[data-pick]"); if (pk) { T.topic = T.picks[+pk.dataset.pick]; return talkBegin("topic", TALKS.topic.talk, TALKS.topic.think); }
+  if (t.closest("[data-talknext]")) return talkNext();
+  if (t.closest("[data-talkstop]")) { talkReset(); return renderTalk(); }
+  const ag = t.closest("[data-again]"); if (ag) return talkBegin(T.kind, +ag.dataset.again, 0);
+  if (t.closest("[data-askfb]")) return askFeedback();
+  if (t.closest("[data-answer]")) { T.topic = T.q; return talkBegin("qa", TALKS.qa.talk, 0); }
+  if (t.closest("[data-sayq]")) { S.tts?.speak(T.q, { language: "en" }).catch(() => {}); return; }
+  const ct = t.closest("[data-copytalk]");
+  if (ct) {
+    const r = T.rounds.at(-1); if (!r) return;
+    const txt = `英検1級の面接の練習です。次の英語は、私が話した内容を音声認識で文字にしたものです。内容・語い・文法で見て、直すとよい所を3つと、自然に言う見本、最後に面接官がしそうな質問を1つください。\n話題: ${promptOf()}\n${r.sec}秒で話しました。\n\n${r.text}`;
+    navigator.clipboard?.writeText(txt).then(() => { ct.textContent = "コピーしました（Claude のチャットに貼る）"; }, () => {});
+    return;
+  }
+  const st = t.closest("[data-stt]"); if (st) { pref("stt", st.checked ? "on" : "off"); return; }
+  const sd = t.closest("[data-send]");
+  if (sd) {
+    const ids = Object.keys(S.words).filter(id => sd.dataset.send === "all" || !S.words[id].sent);
+    if (!ids.length) return;
+    const txt = sendText(ids);
+    const ok = () => { markSent(ids); S.sendTxt = ""; S.sendIds = null; S.sendMsg = `${ids.length}語をコピーしました。読みものの「単語帳」で貼ってください。`; render(); };
+    const ng = () => { S.sendTxt = txt; S.sendIds = ids; S.sendMsg = ""; render(); const ta = $("#sendTxt"); if (ta) { ta.focus(); ta.select(); } };
+    try { navigator.clipboard.writeText(txt).then(ok, ng); } catch (e) { ng(); }
+    return;
+  }
+  if (t.closest("[data-sent]")) { if (S.sendIds) markSent(S.sendIds); S.sendTxt = ""; S.sendMsg = `${(S.sendIds || []).length}語を送った印にしました。読みものの「単語帳」で貼ってください。`; S.sendIds = null; return render(); }
+  if (t.closest("[data-rev]")) { const q = dueIds(); S.review = { q, base: q.length, i: 0, show: false, ok: 0 }; return render(); }
+  if (t.closest("[data-revend]")) { S.review = null; return render(); }
+  if (t.closest("[data-reveal]")) { S.review.show = true; return render(); }
+  const gr = t.closest("[data-grade]");
+  if (gr && S.review) {
+    const R = S.review, id = R.q[R.i], ok = gr.dataset.grade === "1";
+    // 2回目（だめだった単語のやり直し）は日程を変えない。だめだった単語は、最後にもう一度出す
+    if (R.i < R.base) { grade(id, ok); if (ok) R.ok++; else R.q.push(id); }
+    R.i++; R.show = false;
+    return render();
+  }
+  const en = t.closest("[data-en]"); if (en) { S.enMode = en.dataset.en; pref("en", S.enMode); return again(); }
+  const gl = t.closest("[data-goal]"); if (gl) { pref("goal", gl.dataset.goal); return redraw(); }
+  const c = t.closest("[data-c]");
+  if (c) {
+    return act(c.dataset.c);
+  }
+  const jp = t.closest("[data-jp]"); if (jp) { S.jpMode = jp.dataset.jp; pref("jp", S.jpMode); return again(); }
+  if (t.closest("[data-jpt]")) { S.jpMode = S.jpMode === "always" ? "tap" : "always"; pref("jp", S.jpMode); return again(); }
+  const ws = t.closest("[data-wshow]"); if (ws) { pref("wshow", ws.dataset.wshow); return redraw(); }
+  const row = t.closest(".wrow");
+  if (row) {
+    const id = row.dataset.id, w0 = S.words[id];
+    if (t.closest("[data-open]")) { const m = $(".more", row); m.hidden = !m.hidden; return; }
+    if (t.closest("[data-done]")) { Store.put(id, { ...w0, done: !w0.done }); return redraw(); }
+    if (t.closest("[data-del]")) { Store.del(id); redraw(); return toast(`「${w0.head}」を消しました`, "元に戻す", () => { Store.put(id, w0); again(); }); }
+    if (t.closest("[data-jump]")) return openScene(w0.vid, w0.t);
+  }
+});
+let tabbed = false;   // Tab でボタンを選んでいるか（マウスや指で押したら、やめたとみなす）
+document.addEventListener("pointerdown", () => { tabbed = false; }, true);
+document.addEventListener("keydown", e => {
+  const t = e.target, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === "Tab") tabbed = true;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if (k === "Escape") return S.sheet ? closeSheet() : t.blur?.();
+  if (t.matches?.("input:not([type=range]), textarea, select")) return;
+  // Tab で選んでいるボタンや単語は、いつもどおり空白・Enter で押す。マウスで押したあとの空白は、再生・止める
+  if (tabbed && t.classList.contains("w") && (k === "Enter" || k === " ")) { e.preventDefault(); return t.click(); }
+  if (tabbed && (k === " " && t.closest("button, a, summary") || t.matches("#bar, video"))) return;
+  if (S.sheet && S.sheet !== "word") return;
+  const go = x => { e.preventDefault(); x?.click(); };
+  if (S.review && S.tab === "words" && !S.video && [" ", "1", "2"].includes(k)) return go(k === " " ? $("[data-reveal]") || $('[data-grade="1"]') : $(`[data-grade="${k - 1}"]`));
+  if (!EMBED) return;
+  if (k === "/") { e.preventDefault(); return openAdd(); }
+  if (k === "?") return openKeys();
+  const a = { " ": "play", k: "play", ArrowLeft: "prev", ArrowRight: "next", r: "rep", j: "step", f: "full" }[k];
+  if (!a || !S.now) return;
+  e.preventDefault(); closeSheet(a === "play"); act(a);
+});
+for (const ev of ["wheel", "touchmove"]) $("#main").addEventListener(ev, () => { userAt = Date.now(); }, { passive: true });
+$("#main").addEventListener("scroll", () => { if (S.video && (Date.now() - userAt < 2500 || Date.now() - autoAt > 1200)) drawHere(); }, { passive: true });
+document.addEventListener("touchstart", () => {}, { passive: true });  // これがあると、iPhone でも押した手ごたえ（:active）が出る
+
+// ---- カギのかかった自分用のもの。data/private.bin は tools/build_public.py の lock()、data/add/ は tools/add.py の publish() と対になる ----
+// 合言葉はリンクの # のあと（#k=合言葉）か、設定で入れる。# のあとはサーバーに送られない
+async function deriveKey(pass, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 200000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+const b64 = { to: a => btoa(String.fromCharCode(...a)), from: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)) };
+async function seal(key, text) {
+  const iv = crypto.getRandomValues(new Uint8Array(12)), c = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(text));
+  return b64.to([...iv, ...new Uint8Array(c)]);
+}
+const unseal = async (key, s) => new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64.from(s).slice(0, 12) }, key, b64.from(s).slice(12)));
+async function openBox(key, buf) {
+  const zip = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
+  return JSON.parse(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+}
+async function unlock(given) {
+  const pass = given || pref("key");
+  let buf;
+  try { const r = await fetch("data/private.bin"); if (!r.ok) return false; buf = new Uint8Array(await r.arrayBuffer()); } catch (e) { return false; }
+  S.locked = true;
+  if (!pass || S.privateN) return false;
+  try {
+    const more = await openBox(await deriveKey(pass, buf.slice(0, 16)), buf.slice(16));
+    addVideos(more); S.privateN = more.length;
+    pref("key", pass);
+    return true;
+  } catch (e) { return false; }  // 合言葉がちがう
+}
+// 届いた動画を足す。一覧だけ先に出していたもの（lite）は、字幕つきに入れかえる。force: 同じ id があっても新しいほうにする。足した数を返す
+function addVideos(vs, force) {
+  const at = new Map(S.videos.map((v, i) => [v.id, i])); let n = 0;
+  for (const v of vs) {
+    const k = at.get(v.id);
+    if (k == null) { if (S.drawn) RND[v.id] ??= 0.15 + Math.random() * 0.85; S.videos.push(v); n++; }  // 一覧を出したあとに届いた分は、先頭には入れない（見ている所がずれるので）
+    else if (force || S.videos[k].lite) S.videos[k] = v;
+  }
+  return n;
+}
+// 「追加」の単語は辞書より先に届くことがあるので、ためておいて、辞書がそろってから足す
+const LATE = [];
+function addWords() {
+  if (!S.dictOk) return;
+  const ph = S.dict._ph ||= {}, uniq = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+  for (const { dict, ph: p, mine } of LATE.splice(0)) { Object.assign(S.dict, dict); S.dict._mine = uniq(S.dict._mine, mine); for (const w in p) ph[w] = uniq(ph[w], p[w]); }
+  LK.clear();
+}
+// 「追加」で入れたもの。1つずつカギのかかったファイルになっている。新しく入った数を返す
+let addKey = null; const GOT = new Set();
+async function loadAdded() {
+  let items;
+  if (LOCAL) items = await fetch("data/add.json").then(r => r.json());
+  else {
+    if (!EMBED || !pref("key")) return 0;
+    const l = await fetch("data/add/list.json?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null); if (!l) return 0;
+    addKey ||= await deriveKey(pref("key"), b64.from(l.salt));
+    try {
+      if (l.meta) S.meta = JSON.parse(await unseal(addKey, l.meta));
+      if (l.gh && pref("gh") === null) pref("gh", await unseal(addKey, l.gh));  // ほかの端末でつないだ鍵。この端末でやめたとき（空の文字）は受け取らない
+    } catch (e) {}
+    items = await Promise.all(l.items.filter(n => !GOT.has(n)).map(async n => {
+      try { const r = await fetch(`data/add/${n}.bin`); if (!r.ok) return null; const it = await openBox(addKey, new Uint8Array(await r.arrayBuffer())); GOT.add(n); return it; }
+      catch (e) { addKey = null; return null; }  // 合言葉がちがう。入れ直したら作り直す
+    }));
+  }
+  const vs = items.filter(Boolean).map(({ dict, ph, mine, ...v }) => { LATE.push({ dict, ph, mine }); return v; });
+  addWords();
+  return addVideos(vs, true);
+}
+// #add=<リンク>: iPhone の共有から開いたとき、そのまま追加の画面へ
+function fromHash() {
+  const m = location.hash.match(/^#add=(.+)/s); if (!m) return null;
+  history.replaceState(null, "", location.pathname + location.search);
+  try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+}
+addEventListener("hashchange", () => { const q = EMBED && fromHash(); if (q) { setTab("videos"); openAdd(q); } });
+
+const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
+(async () => {
+  const add = EMBED && fromHash(), h = location.hash, key = h.match(/[#&]k=([\w-]+)/), hid = h.match(/[#&]v=([\w-]{6,20})/)?.[1], ht = +(h.match(/[#&]t=(\d+(?:\.\d+)?)/)?.[1] || 0);
+  if (key) pref("key", key[1]);
+  if (key || hid) history.replaceState(null, "", location.pathname + location.search);
+  // 英語の練習帳（claude.ai）の「きれいな映像で見る」から来たとき: #v=<動画のID>&t=<秒>
+  let linked = !hid;
+  const link = () => { const v = !linked && S.videos.find(x => x.id === hid); if (v) { linked = true; openItem(v, ht); } return !!v; };
+  const start = () => { S.drawn = true; if (!link()) render(); if (add) openAdd(add); };
+  // あとから届いたものを、今の画面に反映する（流しているものは止めない）
+  const late = () => {
+    gotLines(); if (link() || S.video || S.sheet || S.review) return;
+    const top = S.stack.at(-1); if (top?.type === "add") showFound(top); else if (S.tab !== "speak") redraw();
+  };
+  const web = EMBED && !LOCAL;
+  if (web) await Store.init();   // 公開ページの単語帳はこのブラウザの中だけなので、待たない
+  // 公開ページでは、字幕を抜いた軽い一覧（list.json）を先に出す。字幕・辞書・カギのかかったものは、あとから足す
+  const lite = web && await get("data/list.json").catch(() => null);
+  if (lite) { S.videos = lite; start(); }
+  const base = get("data/videos.json").then(v => { addVideos(v); if (lite) gotLines(); else start(); });
+  const dict = get("data/dict.json").then(d => {
+    S.dict = d; S.dictOk = true; addWords(); markAll();
+    if (S.sheet === "word") { const w = $(".w.hit"); if (w) openSheet(w); }   // 辞書を待っていた単語
+  });
+  const mine = Promise.all([unlock(), loadAdded().catch(() => 0)]).then(() => lite || base).then(late);
+  mine.catch(() => {});
+  try { await Promise.all([base, dict]); await mine; }
+  catch (e) {
+    S.loadErr = true;
+    if (S.video?.lite) $("#ask").innerHTML = askArea(S.video);
+    else if (S.drawn) toast("字幕か辞書を読みこめませんでした。通信を確かめて、開き直してください");
+    else $("#main").innerHTML = `<div class="pad"><p class="note">字幕のデータを読めませんでした。ページを開き直してください。</p></div>`;
+    return;
+  }
+  if (!web) {
+    await Store.init();
+    if (S.video) markAll(); else if (!S.stack.length && (S.tab !== "videos" || dueIds().length !== S.dueShown)) redraw();
+  }
+  if (EMBED) loadHls().catch(() => {});   // 最初の1本もすぐ流れるように、先に読んでおく
+  if (waiting().length || pref("gh")) checkAsked();
+})();
+</script>
+</body></html>
